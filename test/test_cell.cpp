@@ -175,6 +175,16 @@ static void power_order() {
   r.to(1005); CHECK(!r.p.power && r.cell.idle());
 }
 
+// The wait counts anew each time the relay closes
+static void power_order_second_time() {
+  Rig r;
+  r.line("#SML|1");
+  r.to(3000); CHECK(!r.p.power);
+  r.line("#SML|1");
+  r.to(3049); CHECK(r.p.power && r.dark());
+  r.to(3050); CHECK(r.p.left);
+}
+
 static void light_during_opening() {
   Rig r;
   r.line("#SML:L|1");
@@ -293,6 +303,7 @@ int main() {
   strobe_rate();
   random_flashes();
   power_order();
+  power_order_second_time();
   light_during_opening();
   button_smoke();
   button_release_stops_timer();
