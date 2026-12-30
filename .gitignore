@@ -1,0 +1,12 @@
+.pio/
+.vscode/
+.DS_Store
+__pycache__/
+
+# The mesh password. Never committed (template: include/mesh_config.example.h)
+include/mesh_config.h
+# A built image for an update over the mesh: it has the mesh password inside
+release/esp32/
+
+# Made by the ESP32 platform on every build
+src/idf_component.yml*
