@@ -71,8 +71,14 @@ static bool onChannelMove(uint8_t channel) {
 
 static void onTxStall(uint8_t level, uint32_t) { stall = level; }
 
+static void otaAttach();                              // mesh_ota.h
+
 static void start() {
   triedMs = millis();
+  otaAttach();                                        // before begin(): an update can arrive as soon as we join
+#if defined(SMOKE_ROLLBACK_TEST)
+  return;                                             // the bench image that never joins, to see the old one come back
+#endif
   WiFi.setSleep(WIFI_PS_NONE);                        // a sleeping radio misses lines
   if (!wcb.begin()) return;
   up = true;
@@ -104,6 +110,7 @@ static void begin() {
 // ends everything, so both wait for that, however long it takes.
 static void service(bool idle) {
   if (!up && idle && millis() - triedMs >= 10000) start();
+  if (!up) return;
   wcb.update();
   const WCBTxWatchStatus tx = wcb.getTxWatchStatus();
   if (restarts.count && cured(millis(), tx.level, tx.sinceProofMs)) restarts.set(0);

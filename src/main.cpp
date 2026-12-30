@@ -8,6 +8,7 @@
 #include "command.h"
 #include "line_reader.h"
 #include "mesh/mesh.h"
+#include "mesh/mesh_ota.h"
 #include "outputs.h"
 #include "report.h"
 #include "version.h"
@@ -103,12 +104,20 @@ void setup() {
   mesh::begin();                                      // before Serial.begin(), mesh.h says why
   Serial.begin(115200);
   Serial.setTxTimeoutMs(5);                           // no computer there: don't wait for it
+  mesh::otaBegin();                                   // a new image is on trial
   enableLoopWDT();                                    // loop() stuck for 5 s: the chip restarts, and everything is off
 }
 
 void loop() {
+  static bool updating = false;
+  const bool busy = mesh::otaService();               // the start of an update stands still here for seconds
+  if (busy != updating) {
+    updating = busy;
+    if (!busy) mesh::queue.clear();                   // what came in meanwhile must not run now
+    cell->lock(busy, millis());
+  }
   readUsb();
-  mesh::service(cell->idle());
+  mesh::service(!busy && cell->idle());
   readMesh();
   const uint32_t now = millis();
   cell->button(digitalRead(BOOT_PIN) == LOW, now);
