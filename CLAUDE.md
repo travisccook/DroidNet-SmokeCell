@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+Guidance for Claude Code and other coding assistants working in this repository.
+
+DroidNet-SmokeCell is the firmware of the smoke cell in C2-B5's dome: a QT Py ESP32-S3 that switches smoke, fans and three
+lights, on Greg Hulette's WCB mesh as `SmokeCell`, number 18. The design, with the user's decisions, is in
+`docs/superpowers/specs/2026-12-30-smoke-cell-firmware-design.md`. The cell itself is in C2Fusion,
+`droids/C2B5/parts/mk4-dome/bad-motivator-design.md`.
+
+## Layout
+
+    lib/SmokeCell/    the logic: plain C++17, no Arduino, no heap, no floats. command, cell (timers, lights, BOOT), report
+    src/              pins, USB, main loop; mesh/ the WCB mesh and its updates; ota/ the update rules, plain C++
+    include/          mesh_config.example.h. The real mesh_config.h is ignored by git
+    test/             tests that need no board; image_checks.sh for the built image
+    tools/            private-data check, packing an update
+    docs/             COMMANDS, DROID_TESTS
+
+## Build and test
+
+```bash
+test/run.sh                                                          # a few seconds
+python3 -B -m unittest discover -s tools
+PLATFORMIO_BUILD_FLAGS=-DMESH_USE_EXAMPLE_CONFIG ~/.platformio/penv/bin/pio run    # without the real mesh settings
+test/image_checks.sh
+python3 tools/check_private.py                                       # also the pre-commit hook: sh tools/install_hooks.sh
+```
+
+## Rules that must hold
+
+- **Off at start.** `outputs::begin()` is the first thing in `setup()`. Nothing about smoke, fans or lights survives a restart.
+- **The dim pins are LOW whenever the lights' relay moves**, with 50 ms after it closes and 5 ms before it opens. An open dim pin
+  is full light: never make one an input. Whoever switches the pins past the cell (`outputs::allOffNow()`) must also stop the
+  cell, or its next pass switches them on again.
+- **Timers live on the cell** and need no mesh.
+- **`loop()` never stands still.** Its watchdog restarts the chip after 5 s. Only an update may block, and the slot erase pauses
+  the watchdog.
+- **`#SMX` gets through a full queue**, and nothing sent before it runs after it.
+- **No limits.** The user decided against longest times, rest times and heat limits for smoke, fans and lights. Don't add one
+  without asking.
+- A line that is too long or not understood does nothing. Never cut one short: half of it could be a valid command.
+- An update refuses an image without `DROIDNET-IMAGE:SmokeCell:qtpys3`, and `verifyRollbackLater()` must stay in `main.cpp.o`.
+
+## Never in git, never shown
+
+`include/mesh_config.h` holds the mesh password. Never open, print or copy it; the user puts it in place. A built image holds the
+password too, so `release/esp32/` is ignored and releases are source only.
+
+## With the user
+
+- Ask before: flashing the board, anything that runs smoke, fans or lights, pushing, merging to main, releasing. Smoke only when
+  the user says they are at the droid and the tank is filled.
+- Say what was measured, calculated or never tried. Results from the droid go into `docs/DROID_TESTS.md`.
+- Plain, short words.
