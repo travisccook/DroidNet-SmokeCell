@@ -32,6 +32,8 @@ python3 tools/check_private.py                                       # also the 
 - **The dim pins are LOW whenever the lights' relay moves**, with 50 ms after it closes and 5 ms before it opens. An open dim pin
   is full light: never make one an input. Whoever switches the pins past the cell (`outputs::allOffNow()`) must also stop the
   cell, or its next pass switches them on again.
+- **Every restart goes through `outputs`' shutdown handler**, which switches all off: the chip keeps its pins through a restart,
+  and a USB upload starts with one.
 - **Timers live on the cell** and need no mesh.
 - **`loop()` never stands still.** Its watchdog restarts the chip after 5 s. Only an update may block, and the slot erase pauses
   the watchdog.

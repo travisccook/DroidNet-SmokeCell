@@ -101,7 +101,7 @@ void setup() {
   digitalWrite(NEOPIXEL_POWER, NEOPIXEL_POWER_ON);
   static smokecell::Cell theCell(esp_random());
   cell = &theCell;
-  mesh::begin();                                      // before Serial.begin(), mesh.h says why
+  mesh::begin();                                      // this early, mesh.h says why
   Serial.begin(115200);
   Serial.setTxTimeoutMs(5);                           // no computer there: don't wait for it
   mesh::otaBegin();                                   // a new image is on trial

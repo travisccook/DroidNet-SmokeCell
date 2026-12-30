@@ -32,6 +32,8 @@ The full forms are `#SML[:lights][|seconds]` and `#SMT[:lights[,speed]][|seconds
 - There is no maximum time and no rest time. `#SMS500` is 500 seconds of smoke.
 - A line that isn't understood does nothing. On USB it prints why.
 - `#SMX` also ends smoke from the BOOT button, until the button is pressed again.
+- `#SMX` can be overtaken. If the mesh lost an earlier "start" and sends it again, it can arrive after the `#SMX`, up to about
+  two seconds later. It then runs for its own time. Send `#SMX` once more if something comes back on.
 - During an update everything is off, and commands and the button do nothing.
 
 ## A show from a WCB
@@ -57,7 +59,9 @@ Only `#SMI` and `#SMQ` answer, and only to the WCB that asked. It prints the tex
 | `crash` | the program failed |
 | `hung` | the program stood still for 5 seconds |
 | `restart` | it restarted itself: after an update, or to repair its radio |
-| `other` | something else, such as the reset button |
+| `other` | something else |
+
+The reset button most likely shows as `power-on`.
 
 ## Only on USB
 

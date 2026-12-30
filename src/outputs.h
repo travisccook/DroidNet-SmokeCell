@@ -5,7 +5,7 @@
 
 namespace outputs {
 
-void begin();                                         // all off. The first thing setup() does
+void begin();                                         // all off, also before any later restart. The first thing setup() does
 void write(const smokecell::Pins& p);
 void allOffNow();                                     // at once, whatever the cell says: before an update or a restart
 

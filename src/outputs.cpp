@@ -2,6 +2,7 @@
 #include "outputs.h"
 
 #include <Arduino.h>
+#include <esp_system.h>
 
 namespace outputs {
 namespace {
@@ -11,30 +12,50 @@ constexpr uint8_t LEFT_DIM = MISO, MIDDLE_DIM = SCK, RIGHT_DIM = MOSI;
 constexpr uint8_t DIMS[] = {LEFT_DIM, MIDDLE_DIM, RIGHT_DIM};
 constexpr uint8_t RELAYS[] = {SMOKE, FANS, POWER};
 
+volatile bool stopped = false;                        // the chip is about to restart: loop() may not switch anything on again
+
+void set(uint8_t pin, bool on) { gpio_set_level((gpio_num_t)pin, on); }
+
+// Lights dark first, their relay last.
+void allLow() {
+  for (uint8_t pin : DIMS) set(pin, false);
+  set(SMOKE, false);
+  set(FANS, false);
+  delayMicroseconds(smokecell::POWER_OFF_MS * 1000);
+  for (uint8_t pin : DIMS) set(pin, false);           // again: loop() may have been in the middle of write()
+  set(SMOKE, false);
+  set(FANS, false);
+  set(POWER, false);
+}
+
+// Before every esp_restart(), also the one a computer asks for over USB to upload a program. The chip keeps its pins through
+// such a restart, and while it waits for the upload nothing of this program runs.
+void beforeRestart() {
+  stopped = true;
+  allLow();
+}
+
 }  // namespace
 
 void begin() {
-  // The dim pins first: one that is left open means full light.
-  for (uint8_t pin : DIMS) { digitalWrite(pin, LOW); pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }
-  for (uint8_t pin : RELAYS) { digitalWrite(pin, LOW); pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }
+  // After a crash the pins may still be on. gpio_set_level(), because digitalWrite() does nothing before pinMode().
+  allLow();
+  for (uint8_t pin : DIMS) pinMode(pin, OUTPUT);
+  for (uint8_t pin : RELAYS) pinMode(pin, OUTPUT);
+  esp_register_shutdown_handler(beforeRestart);
 }
 
 void write(const smokecell::Pins& p) {
-  if (!p.power) for (uint8_t pin : DIMS) digitalWrite(pin, LOW);     // dark before the relay moves
-  digitalWrite(SMOKE, p.smoke);
-  digitalWrite(FANS, p.fans);
-  digitalWrite(POWER, p.power);
-  digitalWrite(LEFT_DIM, p.left);
-  digitalWrite(MIDDLE_DIM, p.middle);
-  digitalWrite(RIGHT_DIM, p.right);
+  if (stopped) return;
+  if (!p.power) for (uint8_t pin : DIMS) set(pin, false);            // dark before the relay moves
+  set(SMOKE, p.smoke);
+  set(FANS, p.fans);
+  set(POWER, p.power);
+  set(LEFT_DIM, p.left);
+  set(MIDDLE_DIM, p.middle);
+  set(RIGHT_DIM, p.right);
 }
 
-void allOffNow() {
-  for (uint8_t pin : DIMS) digitalWrite(pin, LOW);
-  digitalWrite(SMOKE, LOW);
-  digitalWrite(FANS, LOW);
-  delay(smokecell::POWER_OFF_MS);
-  digitalWrite(POWER, LOW);
-}
+void allOffNow() { allLow(); }
 
 }  // namespace outputs

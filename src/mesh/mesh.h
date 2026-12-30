@@ -45,7 +45,7 @@ static LineQueue<SpinLock, 16, kLineMax + 1> queue;
 // On the Wi-Fi task: look and copy, nothing else.
 static void onCommand(uint8_t sender, const char* line) {
   if (!smokecell::isOurs(line)) return;
-  if (smokecell::isOff(line)) queue.pushAlone(sender, line);
+  if (smokecell::isOff(line)) queue.pushAlone(sender, "#SMX");         // the short form always fits
   else queue.push(sender, line);
 }
 
@@ -87,7 +87,8 @@ static void start() {
   esp_wifi_set_max_tx_power(60);                      // quarters of a dBm. Only counts once the radio runs
 }
 
-// Before Serial.begin(): the library prints two of the mesh settings when it starts, and a closed port swallows them.
+// First in setup() after the pins: the library prints two mesh settings (not the password) when it starts, and so early no
+// terminal is connected yet.
 static void begin() {
   const esp_reset_reason_t why = esp_reset_reason();
   const bool ours = why == ESP_RST_SW || why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT || why == ESP_RST_WDT;

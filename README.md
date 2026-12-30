@@ -23,6 +23,10 @@ From a WCB: `;wSmokeCell,#SMS5`. Everything else is in [docs/COMMANDS.md](docs/C
 
 **The BOOT button** on the QT Py makes smoke while you hold it. Letting go stops all smoke, also from a command.
 
+**BOOT is no longer a safe button to press.** With this firmware on the board, the usual "hold BOOT, tap RESET" for an upload
+can make smoke, also from a dry tank. If an upload ever needs it: hold RESET **first**, then hold BOOT too, let go of RESET, then
+of BOOT. A normal upload needs no button. If BOOT is held while the board gets power, no firmware runs until you press RESET.
+
 **The QT Py's own light:** blue is smoke, red says it last started after a crash or a voltage dip, yellow that it hears no WCB,
 green that it is ready.
 

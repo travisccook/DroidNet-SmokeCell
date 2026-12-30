@@ -15,7 +15,7 @@ for f in test/test_*.cpp; do
   name=$(basename "$f" .cpp); name=${name#test_}
   if [ $# -gt 0 ] && [ "$1" != "$name" ]; then continue; fi
   names="$names $name"
-  ( if $CXX $FLAGS -I lib/SmokeCell/src -I src -I test "$f" lib/SmokeCell/src/*.cpp -o "$OUT/$name" && "$OUT/$name"; then touch "$OUT/$name.ok"; fi ) > "$OUT/$name.txt" 2>&1 &
+  ( if $CXX $FLAGS -I lib/SmokeCell/src -I src -I test -I test/fake "$f" lib/SmokeCell/src/*.cpp -o "$OUT/$name" && "$OUT/$name"; then touch "$OUT/$name.ok"; fi ) > "$OUT/$name.txt" 2>&1 &
 done
 wait
 for name in $names; do

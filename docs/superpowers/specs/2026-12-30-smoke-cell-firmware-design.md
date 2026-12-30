@@ -86,7 +86,7 @@ It also gives the heat estimate from the cell's design file as a note.
    loop outside an update.
 5. **`#SMX` can't get stuck in a queue.** The radio callback recognises it, drops the lines that arrived before it, and
    the loop acts on it first. It also ends smoke from BOOT, until BOOT is pressed again.
-6. **BOOT.** Smoke while held, without a time limit. Release stops all smoke, a running timer too.
+6. **BOOT.** Smoke while held (from 30 ms on, so that a spike is no press), without a time limit. Release stops all smoke, a running timer too.
 7. **An update** turns everything off first and ignores commands and BOOT until it ends. The slot erase blocks for seconds,
    so the watchdog must not fire there. A new version stays only if it hears the mesh within 30 s, runs 2 minutes and
    is heard. Otherwise the old one comes back. It refuses an image without `DROIDNET-IMAGE:SmokeCell:qtpys3`.

@@ -38,6 +38,7 @@ struct Rig {
     if (p.power && a) powerFor = a;                   // the same millisecond isn't counted twice
     if (darkFor && b) darkFor = b;
   }
+  void cut() { p = Pins(); powerFor = 0; darkFor = 5; }       // outputs::allOffNow(): the pins go off past the cell
   bool dark() const { return !p.left && !p.middle && !p.right; }
   bool allOff() const { return !p.smoke && !p.fans && !p.power && dark(); }
 };
@@ -196,24 +197,37 @@ static void light_during_opening() {
 
 static void button_smoke() {
   Rig r(1000);
-  r.down = true; r.ms(1);
-  CHECK(r.p.smoke && !r.cell.idle());
-  r.ms(3); r.down = false; r.ms(10); CHECK(r.p.smoke);       // bouncing
-  r.down = true;
+  r.ms(50);
+  r.down = true; r.ms(29); CHECK(!r.p.smoke);
+  r.ms(2); CHECK(r.p.smoke && !r.cell.idle());
+  r.down = false; r.ms(10); r.down = true; r.ms(50); CHECK(r.p.smoke);      // bouncing
   for (int i = 0; i < 600; i++) { r.ms(1000); CHECK(r.p.smoke); }
-  r.down = false; r.ms(30); CHECK(!r.p.smoke && r.cell.idle());
-  r.down = true; r.ms(1); CHECK(r.p.smoke);
+  r.down = false; r.ms(31); CHECK(!r.p.smoke && r.cell.idle());
+  r.down = true; r.ms(31); CHECK(r.p.smoke);
+}
+
+// Relays and a pump switch right beside this pin
+static void a_spike_is_no_press() {
+  Rig r;
+  r.ms(50);
+  r.down = true; r.ms(1); r.down = false;
+  for (int i = 0; i < 100; i++) { r.ms(1); CHECK(!r.p.smoke); }
+  r.line("#SMS60");
+  r.down = true; r.ms(1); r.down = false;
+  for (int i = 0; i < 100; i++) { r.ms(1); CHECK(r.p.smoke); }
 }
 
 static void button_release_stops_timer() {
   Rig r;
+  r.ms(50);
   r.line("#SMS60");
   r.down = true; r.ms(500); CHECK(r.p.smoke);
-  r.down = false; r.ms(30); CHECK(!r.p.smoke && r.cell.idle());
+  r.down = false; r.ms(31); CHECK(!r.p.smoke && r.cell.idle());
 }
 
 static void timer_ends_while_held() {
   Rig r;
+  r.ms(50);
   r.line("#SMS1");
   r.down = true; r.ms(3000); CHECK(r.p.smoke);
 }
@@ -221,12 +235,13 @@ static void timer_ends_while_held() {
 static void off_while_held() {
   for (const char* off : {"#SMX", "#SMS0"}) {
     Rig r;
+    r.ms(50);
     r.down = true; r.ms(500); CHECK(r.p.smoke);
     r.line(off); CHECK(!r.p.smoke);
     r.ms(2000); CHECK(!r.p.smoke);
     r.line("#SMS60"); CHECK(r.p.smoke);                       // a new command still works
-    r.down = false; r.ms(30); CHECK(!r.p.smoke);              // and letting go stops it too
-    r.ms(50); r.down = true; r.ms(1); CHECK(r.p.smoke);
+    r.down = false; r.ms(31); CHECK(!r.p.smoke);              // and letting go stops it too
+    r.ms(50); r.down = true; r.ms(31); CHECK(r.p.smoke);
   }
 }
 
@@ -235,22 +250,25 @@ static void held_at_start() {
   uint32_t t = 0;
   for (; t < 2000; t++) { c.button(true, t); CHECK(!c.step(t).smoke); }
   for (; t < 2100; t++) { c.button(false, t); CHECK(!c.step(t).smoke); }
-  c.button(true, t); CHECK(c.step(t).smoke);
+  for (; t < 2131; t++) c.button(true, t);
+  CHECK(c.step(t).smoke);
 }
 
 static void lock_for_an_update() {
   Rig r;
+  r.ms(50);
   r.line("#SMS60"); r.line("#SMF60"); r.line("#SML|60");
   r.down = true; r.ms(100);
+  r.cut();
   r.cell.lock(true, r.now); r.step();
-  CHECK(!r.p.smoke && !r.p.fans && r.dark());
-  r.ms(5); CHECK(r.allOff() && r.cell.idle());
+  CHECK(r.allOff() && r.cell.idle());                         // at once: the relay must not close again for a moment
   r.line("#SMS5"); r.line("#SMF5"); r.line("#SML");
   r.ms(100); CHECK(r.allOff());
   r.down = false; r.ms(100); r.down = true; r.ms(100); CHECK(r.allOff());
   r.cell.lock(false, r.now); r.ms(500); CHECK(r.allOff());    // BOOT is still down
-  r.down = false; r.ms(100); r.down = true; r.ms(1); CHECK(r.p.smoke);
+  r.down = false; r.ms(100); r.down = true; r.ms(31); CHECK(r.p.smoke);
   r.line("#SMF5"); CHECK(r.p.fans);
+  r.line("#SML|1"); r.ms(100); CHECK(r.p.left);               // after the whole 50 ms, the rig checks that
 }
 
 static void clock_wrap() {
@@ -289,7 +307,7 @@ static void time_left() {
   r.ms(1); l = r.cell.left(r.now); CHECK(l.smoke == 5);       // rounded up
   r.to(4999); CHECK(r.cell.left(r.now).smoke == 1);
   r.to(5000); CHECK(r.cell.left(r.now).smoke == 0);
-  r.down = true; r.ms(1); CHECK(r.cell.left(r.now).held);
+  r.down = true; r.ms(31); CHECK(r.cell.left(r.now).held);
 }
 
 int main() {
@@ -306,6 +324,7 @@ int main() {
   power_order_second_time();
   light_during_opening();
   button_smoke();
+  a_spike_is_no_press();
   button_release_stops_timer();
   timer_ends_while_held();
   off_while_held();

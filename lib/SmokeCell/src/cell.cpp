@@ -52,7 +52,12 @@ void Cell::allOff(uint32_t) {
 }
 
 void Cell::lock(bool on, uint32_t nowMs) {
-  if (on) { allOff(nowMs); _blocked = true; }
+  if (on) {
+    allOff(nowMs);
+    _blocked = true;
+    _power = _ready = false;                          // the relay is open already. Closing it for the usual 5 ms would click
+    _dark = true;
+  }
   _locked = on;
 }
 
@@ -74,10 +79,11 @@ void Cell::run(const Command& c, uint32_t nowMs) {
 }
 
 void Cell::button(bool raw, uint32_t nowMs) {
-  // A change counts at once, and then nothing for 30 ms.
-  if (_bounced && nowMs - _downAt >= DEBOUNCE_MS) _bounced = false;
+  // Only what stays for 30 ms counts, in both directions: the relays beside this pin make spikes.
+  if (raw != _raw) { _raw = raw; _rawAt = nowMs; }
+  if (nowMs - _rawAt < DEBOUNCE_MS) return;
   const bool was = _down;
-  if (raw != _down && !_bounced) { _down = raw; _downAt = nowMs; _bounced = true; }
+  _down = raw;
   if (_locked) return;
   if (_down) {
     if (!_blocked) _held = true;
