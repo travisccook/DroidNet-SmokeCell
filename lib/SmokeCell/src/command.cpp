@@ -10,6 +10,7 @@ class Reader {
   explicit Reader(const char* line) : _p(line) {}
   char peek() {
     while (*_p == ' ') _p++;
+    if (*_p == '\r' || *_p == '\n') return '\0';     // the end of the line, as it comes off the mesh
     return *_p >= 'a' && *_p <= 'z' ? (char)(*_p - 'a' + 'A') : *_p;
   }
   bool take(char c) {

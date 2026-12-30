@@ -7,6 +7,7 @@
 #include "cell.h"
 #include "command.h"
 #include "line_reader.h"
+#include "mesh/mesh.h"
 #include "outputs.h"
 #include "report.h"
 #include "version.h"
@@ -31,6 +32,7 @@ static Start whyStarted() {
 
 static void answer(uint8_t to, const char* text) {
   if (to == FROM_USB) Serial.println(text);
+  else mesh::answer(to, text);
 }
 
 static void sendInfo(uint8_t to) {
@@ -67,9 +69,16 @@ static void readUsb() {
     else if (strcmp(usb.line(), "state") == 0) {
       sendState(FROM_USB);
       sendInfo(FROM_USB);
+      mesh::printState();
       Serial.printf("memory free %lu, lines from USB that were too long %lu\n", (unsigned long)ESP.getFreeHeap(), (unsigned long)usb.dropped());
     } else runLine(FROM_USB, usb.line());
   }
+}
+
+static void readMesh() {
+  char line[kLineMax + 1];
+  uint8_t from;
+  for (int n = 0; n < 4 && mesh::take(line, from); n++) runLine(from, line);
 }
 
 // The board's own light, for whoever has no computer there. The first that is true wins.
@@ -91,6 +100,7 @@ void setup() {
   digitalWrite(NEOPIXEL_POWER, NEOPIXEL_POWER_ON);
   static smokecell::Cell theCell(esp_random());
   cell = &theCell;
+  mesh::begin();                                      // before Serial.begin(), mesh.h says why
   Serial.begin(115200);
   Serial.setTxTimeoutMs(5);                           // no computer there: don't wait for it
   enableLoopWDT();                                    // loop() stuck for 5 s: the chip restarts, and everything is off
@@ -98,10 +108,12 @@ void setup() {
 
 void loop() {
   readUsb();
+  mesh::service(cell->idle());
+  readMesh();
   const uint32_t now = millis();
   cell->button(digitalRead(BOOT_PIN) == LOW, now);
   const smokecell::Pins p = cell->step(now);
   outputs::write(p);
-  showState(p, false, now);
+  showState(p, !mesh::heard(), now);
   delay(1);
 }

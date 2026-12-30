@@ -51,6 +51,7 @@ int main() {
 
   CHECK(isOff("#SMX"));
   CHECK(isOff("#smx"));
+  CHECK(isOff("#SMX\r") && isOff("#SMX\r\n") && isOff("#SMX\n"));   // as a line comes off the mesh
   CHECK(!isOff("#SMX1"));
   CHECK(!isOff("#SMS0"));
   CHECK(!isOff(""));
