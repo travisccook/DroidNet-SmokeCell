@@ -5,8 +5,8 @@ look as if the motivator blew. An Adafruit QT Py ESP32-S3 in the cell joins Greg
 [WCB](https://github.com/greghulette/Wireless_Communication_Board-WCB) mesh as `SmokeCell`, so a droid controller can use it
 like any other board. The cell runs no show of its own: commands stored on a WCB do that.
 
-**State: first runs on the cell on 2026-12-30,** over the mesh, with one of the three lights connected. Heat, strobe, BOOT and updates
-over the mesh are not tested yet: [docs/DROID_TESTS.md](docs/DROID_TESTS.md).
+**State: first runs on the cell on 2026-12-30,** over the mesh, later that day with all three lights. Heat, BOOT and updates over the
+mesh are not tested yet: [docs/DROID_TESTS.md](docs/DROID_TESTS.md).
 
 ## Commands
 
@@ -19,7 +19,8 @@ over the mesh are not tested yet: [docs/DROID_TESTS.md](docs/DROID_TESTS.md).
 | `#SMX` | everything off now |
 | `#SMI` `#SMQ` | version; what is on and why the board last started |
 
-From a WCB: `;wSmokeCell,#SMS5`. Everything else is in [docs/COMMANDS.md](docs/COMMANDS.md).
+From a WCB: `;wSmokeCell,#SMS5`. Several at once: `;wSmokeCell,#SMF3^;wSmokeCell,#SMS3^;wSmokeCell,#SMT:LMR,R|3`. Everything
+else is in [docs/COMMANDS.md](docs/COMMANDS.md).
 
 **The BOOT button** on the QT Py makes smoke while you hold it. Letting go stops all smoke, also from a command.
 
@@ -43,6 +44,11 @@ green that it is ready.
 What the firmware does take care of: everything is off at the start and after a crash; the timers run on the cell, so a lost
 "stop" or a lost mesh can't keep smoke on past its time; the lights are held dark whenever their relay moves; a program that
 hangs for 5 seconds restarts with everything off.
+
+## No smoke?
+
+If the pump runs but no smoke comes and the pen stays cold, the pen's tank may be screwed on too tightly. Back it off a little.
+This happened on the droid after a refill.
 
 ## Wiring
 

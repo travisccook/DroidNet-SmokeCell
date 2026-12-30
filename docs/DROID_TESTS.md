@@ -36,3 +36,16 @@ Two runs over the mesh by name, `;wSmokeCell,...`:
 - The user on the light: "Hella bright. Great lights."
 - Not noted: which light it was, whether fans and smoke were seen to run and stop, a flash when the relay clicks, the voltage on the
   dim pins, any temperature.
+
+## Later on 2026-12-30, same version
+
+Reported by the Signal Booster session, which sent the commands for the user:
+
+- `#SMT|3` with one light connected: the cell showed it on, then all off.
+- After a refill, no smoke: the pump ran and the pen stayed cold. The user found the pen's tank screwed on too tightly; backing it
+  off a little helped.
+- All three lights connected. Smoke, fans and `#SMT:LMR,R|3` together, 3 s, three times: no restart, no voltage dip.
+- Smoke alone: 5 s; and 5 s on, 5 s off, 5 s on, twice.
+- The user's Preflight button "9 Full smoke test" ran once: it opens the dome's four pies, sends smoke, fans and random strobe for
+  3 s, and closes the pies. The cell showed all on during it and all off afterwards.
+- Not noted: how the strobe looked, left, middle and right one at a time, any temperature, the voltage on the dim pins.
