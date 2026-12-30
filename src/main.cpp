@@ -1,0 +1,107 @@
+// Part of DroidNet-SmokeCell. Copyright (c) 2026 Travis Cook. SPDX-License-Identifier: GPL-3.0-only
+// The smoke cell in C2-B5's dome: lines come in, lib/SmokeCell decides, the pins follow.
+#include <Arduino.h>
+#include <esp_ota_ops.h>
+#include <esp_system.h>
+
+#include "cell.h"
+#include "command.h"
+#include "line_reader.h"
+#include "outputs.h"
+#include "report.h"
+#include "version.h"
+
+using smokecell::Start;
+
+static constexpr uint8_t FROM_USB = 0;                // otherwise the number of the board on the mesh
+static smokecell::Cell* cell;
+static LineReader usb;
+static Start startedBy;
+
+static Start whyStarted() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  return Start::PowerOn;
+    case ESP_RST_BROWNOUT: return Start::Brownout;
+    case ESP_RST_PANIC:    return Start::Crash;
+    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return Start::Hung;
+    case ESP_RST_SW:       return Start::Restart;
+    default:               return Start::Other;
+  }
+}
+
+static void answer(uint8_t to, const char* text) {
+  if (to == FROM_USB) Serial.println(text);
+}
+
+static void sendInfo(uint8_t to) {
+  char text[96];
+  const esp_partition_t* slot = esp_ota_get_running_partition();
+  if (smokecell::formatInfo(text, sizeof text, SM_FW_VERSION, slot ? slot->label : "?")) answer(to, text);
+}
+
+static void sendState(uint8_t to) {
+  char text[185];
+  if (smokecell::formatState(text, sizeof text, cell->left(millis()), startedBy, (uint32_t)(esp_timer_get_time() / 1000000))) answer(to, text);
+}
+
+static void runLine(uint8_t from, const char* line) {
+  smokecell::Command c;
+  const char* why;
+  if (!smokecell::parse(line, c, why)) { Serial.printf("ignored '%s': %s\n", line, why); return; }
+  if (c.verb == smokecell::Verb::Info) sendInfo(from);
+  else if (c.verb == smokecell::Verb::State) sendState(from);
+  else cell->run(c, millis());
+}
+
+static void help() {
+  Serial.println("#SMS5 smoke 5 s   #SMF40 fans 40 s   #SML:LR|10 lights on 10 s   #SMT:LMR,8|10 strobe, 8 a second, 10 s\n"
+                 "#SMT:M,R|10 random   #SMX everything off   #SMI version   #SMQ state   state   help\n"
+                 "Hold BOOT for smoke. Never with a dry tank.");
+}
+
+static void readUsb() {
+  // No more bytes than were there at the start, so a sender that never stops can't hold the loop.
+  for (int n = Serial.available(); n > 0; n--) {
+    if (!usb.add((char)Serial.read())) continue;
+    if (strcmp(usb.line(), "help") == 0) help();
+    else if (strcmp(usb.line(), "state") == 0) {
+      sendState(FROM_USB);
+      sendInfo(FROM_USB);
+      Serial.printf("memory free %lu, lines from USB that were too long %lu\n", (unsigned long)ESP.getFreeHeap(), (unsigned long)usb.dropped());
+    } else runLine(FROM_USB, usb.line());
+  }
+}
+
+// The board's own light, for whoever has no computer there. The first that is true wins.
+static void showState(const smokecell::Pins& p, bool alone, uint32_t now) {
+  static uint32_t last = 0;
+  if (now - last < 50) return;
+  last = now;
+  if (p.smoke) rgbLedWrite(PIN_NEOPIXEL, 0, 0, 40);                               // blue: smoke
+  else if (smokecell::wasFault(startedBy)) rgbLedWrite(PIN_NEOPIXEL, 40, 0, 0);   // red: it restarted after a crash or a dip
+  else if (alone) rgbLedWrite(PIN_NEOPIXEL, 30, 20, 0);                           // yellow: no WCB is heard
+  else rgbLedWrite(PIN_NEOPIXEL, 0, 25, 0);                                       // green: ready
+}
+
+void setup() {
+  outputs::begin();
+  startedBy = whyStarted();
+  pinMode(BOOT_PIN, INPUT_PULLUP);
+  pinMode(NEOPIXEL_POWER, OUTPUT);
+  digitalWrite(NEOPIXEL_POWER, NEOPIXEL_POWER_ON);
+  static smokecell::Cell theCell(esp_random());
+  cell = &theCell;
+  Serial.begin(115200);
+  Serial.setTxTimeoutMs(5);                           // no computer there: don't wait for it
+  enableLoopWDT();                                    // loop() stuck for 5 s: the chip restarts, and everything is off
+}
+
+void loop() {
+  readUsb();
+  const uint32_t now = millis();
+  cell->button(digitalRead(BOOT_PIN) == LOW, now);
+  const smokecell::Pins p = cell->step(now);
+  outputs::write(p);
+  showState(p, false, now);
+  delay(1);
+}
