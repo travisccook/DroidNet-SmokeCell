@@ -5,8 +5,8 @@ look as if the motivator blew. An Adafruit QT Py ESP32-S3 in the cell joins Greg
 [WCB](https://github.com/greghulette/Wireless_Communication_Board-WCB) mesh as `SmokeCell`, so a droid controller can use it
 like any other board. The cell runs no show of its own: commands stored on a WCB do that.
 
-**State: nothing here has run on the cell yet.** The logic is tested on a Mac and the firmware builds. What is left is in
-[docs/DROID_TESTS.md](docs/DROID_TESTS.md).
+**State: first runs on the cell on 2026-12-30,** over the mesh, with one of the three lights connected. Heat, strobe, BOOT and updates
+over the mesh are not tested yet: [docs/DROID_TESTS.md](docs/DROID_TESTS.md).
 
 ## Commands
 

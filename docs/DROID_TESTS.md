@@ -1,13 +1,13 @@
 # Tests at the droid
 
-**None of these has been done.** Smoke only with a filled tank. Have a way to cut the cell's power within reach.
+**Begun on 2026-12-30.** A row without a result has not been done. Smoke only with a filled tank. Have a way to cut the cell's power within reach.
 With this firmware BOOT makes smoke: don't press it with a dry tank, and see the README before using it for an upload.
 
 | # | Test | Good when | Result, date |
 |---|---|---|---|
 | 1 | Dim wires still off the QT Py: measure a free dim pin of each driver | under 3.3 V. **3.3 V or more: stop, don't connect it** | |
-| 2 | `?WDP,LIST` on a WCB: is number 18 free? | nothing has 18 | |
-| 3 | Flash over USB, then `state` | everything off at start; version and `start=` are right; mesh is heard | |
+| 2 | `?WDP,LIST` on a WCB: is number 18 free? | nothing has 18 | Free. Taken: 1 to 6, 15, 16 (list of WCB 2). 2026-12-30 |
+| 3 | Flash over USB, then `state` | everything off at start; version and `start=` are right; mesh is heard | 1.0.0-f7ae19a: all off, hears the mesh, and answers a WCB in 28 ms. `start=other` after the upload, `power-on` later. 2026-12-30 |
 | 3b | While flashing: watch the relays | none closes. The pins are open for some seconds then. **If one does, cut the power and tell the next session** | |
 | 4a | Fans: `#SMF5` | they run 5 s. There is no result from the bench program | |
 | 4b | Smoke: `#SMS2`, then hold BOOT | stops by itself; stops when BOOT is let go | |
@@ -22,5 +22,17 @@ With this firmware BOOT makes smoke: don't press it with a dry tank, and see the
 | 8a | One update over the mesh, started while fans and lights are on | they go off as it starts; the new version stays; `start=restart`, not `hung` | |
 | 8b | One update with `smokecell-qtpys3-rollbacktest` | after about 30 s the old version is back | |
 
-Brightness (4c, 7a): bright enough in daylight? The bench program allowed 30 s steady, or flashing a third of the time for
+The bench program allowed 30 s steady, or flashing a third of the time for
 5 minutes. This firmware has no limit, so 7a and 7b don't go past those until the temperatures are known.
+
+## 2026-12-30, version 1.0.0-f7ae19a, one light connected
+
+Two runs over the mesh by name, `;wSmokeCell,...`:
+
+1. Fans and smoke 3 s, then `#SML|1`.
+2. Fans and smoke 5 s, `#SML|2` during the last 2 s. `#SMQ` in the middle showed smoke, fans and all three light outputs on together.
+
+- The cell: everything off by itself both times, no restart and no voltage dip.
+- The user on the light: "Hella bright. Great lights."
+- Not noted: which light it was, whether fans and smoke were seen to run and stop, a flash when the relay clicks, the voltage on the
+  dim pins, any temperature.
