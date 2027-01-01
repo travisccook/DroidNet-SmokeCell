@@ -6,7 +6,7 @@
 using namespace smokecell;
 
 // A cell with its clock. Every millisecond it checks the rule of the lights' power: a dim pin is lit only when the relay
-// has been closed for 50 ms, and all of them have been dark for 5 ms when it opens.
+// has been closed for 50 ms, and all of them have been off for 8 ms when it opens: a pulse that has begun takes up to 2 ms more.
 struct Rig {
   Cell cell;
   uint32_t now;
@@ -20,7 +20,7 @@ struct Rig {
     const Pins q = cell.step(now);
     const bool lit = q.left || q.middle || q.right;
     if (lit) CHECKF(q.power && powerFor >= 50, "at %u: lit %u ms after the relay", (unsigned)now, (unsigned)powerFor);
-    if (p.power && !q.power) CHECKF(!lit && darkFor >= 5, "at %u: relay opens after %u ms dark", (unsigned)now, (unsigned)darkFor);
+    if (p.power && !q.power) CHECKF(!lit && darkFor >= 8, "at %u: relay opens after %u ms dark", (unsigned)now, (unsigned)darkFor);
     powerFor = q.power ? powerFor + 1 : 0;
     darkFor = lit ? 0 : darkFor + 1;
     p = q;
@@ -38,7 +38,7 @@ struct Rig {
     if (p.power && a) powerFor = a;                   // the same millisecond isn't counted twice
     if (darkFor && b) darkFor = b;
   }
-  void cut() { p = Pins(); powerFor = 0; darkFor = 5; }       // outputs::allOffNow(): the pins go off past the cell
+  void cut() { p = Pins(); powerFor = 0; darkFor = 8; }       // outputs::allOffNow(): the pins go off past the cell
   bool dark() const { return !p.left && !p.middle && !p.right; }
   bool allOff() const { return !p.smoke && !p.fans && !p.power && dark(); }
 };
@@ -79,7 +79,7 @@ static void zero_stops_only_what_it_names() {
   r.line("#SMF0"); CHECK(!r.p.fans && r.p.left);
   r.line("#SML:L|0"); CHECK(!r.p.left && r.p.middle && r.p.right && r.p.power);
   r.line("#SMX"); CHECK(r.dark());
-  r.ms(5); CHECK(r.allOff() && r.cell.idle());
+  r.ms(8); CHECK(r.allOff() && r.cell.idle());
 }
 
 static void off_ends_everything() {
@@ -88,7 +88,7 @@ static void off_ends_everything() {
   r.ms(100);
   r.line("#SMX");
   CHECK(!r.p.smoke && !r.p.fans && r.dark());
-  r.ms(5); CHECK(r.allOff() && r.cell.idle());
+  r.ms(8); CHECK(r.allOff() && r.cell.idle());
 }
 
 static void overlap() {
@@ -114,11 +114,11 @@ static void newest_wins_per_light() {
     r.ms(1);
     CHECK(r.p.middle);
     CHECK(r.p.left == r.p.right);
-    changes += r.p.left != was; was = r.p.left;
+    changes += (r.p.left > 0) != was; was = r.p.left > 0;
   }
   CHECKF(changes >= 11 && changes <= 13, "%u changes in 2 s", (unsigned)changes);
   while (r.now < 9999) { r.ms(1); CHECK(!r.p.middle); }
-  r.to(10005); CHECK(r.allOff());
+  r.to(10008); CHECK(r.allOff());
 }
 
 static void strobe_rate() {
@@ -132,7 +132,7 @@ static void strobe_rate() {
     while (r.now < 10000) {
       r.ms(1);
       CHECK(r.p.left == r.p.right && !r.p.middle);
-      flashes += r.p.left && !was; lit += r.p.left; was = r.p.left;
+      flashes += r.p.left && !was; lit += r.p.left > 0; was = r.p.left;
     }
     CHECKF(flashes + 1 >= speed * 10 && flashes <= speed * 10 + 1, "speed %u: %u flashes", (unsigned)speed, (unsigned)flashes);
     CHECKF(lit >= 3000 && lit <= 3600, "speed %u: lit %u ms of 10000", (unsigned)speed, (unsigned)lit);
@@ -147,7 +147,7 @@ static void random_flashes() {
     uint32_t since[3] = {0, 0, 0}, runs[3] = {0, 0, 0}, differ = 0;
     while (r.now < 19999) {
       r.ms(1);
-      const bool is[3] = {r.p.left, r.p.middle, r.p.right};
+      const bool is[3] = {r.p.left > 0, r.p.middle > 0, r.p.right > 0};
       differ += is[0] != is[1] || is[1] != is[2];
       for (int i = 0; i < 3; i++) {
         if (is[i] == was[i]) continue;
@@ -172,8 +172,8 @@ static void power_order() {
   r.to(50); CHECK(r.p.left && r.p.middle && r.p.right);
   r.to(999); CHECK(r.p.left);
   r.to(1000); CHECK(r.dark() && r.p.power);
-  r.to(1004); CHECK(r.p.power);
-  r.to(1005); CHECK(!r.p.power && r.cell.idle());
+  r.to(1007); CHECK(r.p.power);
+  r.to(1008); CHECK(!r.p.power && r.cell.idle());
 }
 
 // The wait counts anew each time the relay closes
@@ -277,7 +277,7 @@ static void clock_wrap() {
   r.line("#SMS5"); r.line("#SMT|5");
   r.to(start + 4999); CHECK(r.p.smoke && r.p.power);
   r.to(start + 5000); CHECK(!r.p.smoke && r.dark());
-  r.to(start + 5005); CHECK(r.allOff());
+  r.to(start + 5008); CHECK(r.allOff());
 }
 
 static void longest_time() {
@@ -295,6 +295,48 @@ static void longest_time() {
   }
   CHECKF(flashes >= 19 && flashes <= 20, "%u flashes in the last second", (unsigned)flashes);
   CHECK(!c.step(99999000u).left);
+}
+
+static void effects_mix() {
+  Rig r;
+  r.line("#SMC:LMR,4|10");
+  r.line("#SMG:M,50,0,0|4");                                  // the middle leaves the chase, the other two go on
+  while (r.now < 3999) {
+    r.ms(1);
+    if (r.now < 50) continue;
+    CHECK(r.p.middle == 500);
+    const uint32_t turn = r.now / 250 % 3;
+    CHECK((r.p.left > 0) == (turn == 0) && (r.p.right > 0) == (turn == 2));
+  }
+  r.line("#SMZ:L|0"); CHECK(!r.p.left);
+  r.line("#SMX"); CHECK(r.dark());
+  r.ms(8); CHECK(r.allOff() && r.cell.idle());
+}
+
+// The turns go by the lights that were named, not by their place
+static void chase_of_the_outer_two() {
+  Rig r;
+  r.line("#SMC:RL,2|4");
+  while (r.now < 3999) {
+    r.ms(1);
+    CHECK(!r.p.middle);
+    if (r.now >= 50) CHECK((r.p.left > 0) == (r.now / 500 % 2 == 0) && (r.p.left > 0) != (r.p.right > 0));
+  }
+}
+
+// The relay stays closed through an effect's dark moments, and keeps its order at every start and end
+static void power_through_effects() {
+  for (const char* l : {"#SMG:LMR,100,1,1|3", "#SMP|3", "#SMK|3", "#SMZ|3", "#SMC|3"}) {
+    Rig r;
+    for (int n = 0; n < 2; n++) {
+      const uint32_t t0 = r.now;
+      r.line(l);
+      while (r.now - t0 < 2999) { r.ms(1); CHECK(r.p.power); }
+      r.ms(9); CHECKF(r.allOff() && r.cell.idle(), "%s", l);
+    }
+    r.line(l); r.ms(700);
+    r.cut(); r.cell.lock(true, r.now); r.step(); CHECK(r.allOff() && r.cell.idle());
+  }
 }
 
 static void time_left() {
@@ -332,6 +374,9 @@ int main() {
   lock_for_an_update();
   clock_wrap();
   longest_time();
+  effects_mix();
+  chase_of_the_outer_two();
+  power_through_effects();
   time_left();
   return done("cell");
 }

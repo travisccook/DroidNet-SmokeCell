@@ -3,39 +3,9 @@
 
 namespace smokecell {
 
-uint32_t Cell::Light::draw(uint32_t from, uint32_t to) {
-  rng ^= rng << 13;
-  rng ^= rng >> 17;
-  rng ^= rng << 5;
-  return from + rng % (to - from + 1);
-}
-
-void Cell::Light::start(const Command& c, uint32_t nowMs) {
-  timer.set(c.seconds, nowMs);
-  strobe = c.verb == Verb::Strobe;
-  speed = c.speed;
-  flash = false;
-  changed = nowMs;
-  lasts = 0;                                          // a random strobe starts with a flash
-}
-
-bool Cell::Light::lit(uint32_t nowMs) {
-  if (!timer.on) return false;
-  if (!strobe) return true;
-  // The longest time, 99999 s, times 20 still fits in 32 bits.
-  if (speed != RANDOM) return (nowMs - timer.start) * speed % 1000 < 333;
-  if (nowMs - changed >= lasts) {
-    changed = nowMs;
-    flash = !flash;
-    lasts = flash ? draw(30, 120) : draw(40, 400);
-  }
-  return flash;
-}
-
 Cell::Cell(uint32_t seed) {
   for (uint32_t i = 0; i < 3; i++) {
-    const uint32_t s = (seed + i + 1) * 0x9E3779B9u;  // spread out, so that the three differ
-    _light[i].rng = s ? s : 1;                        // 0 would stay 0
+    _light[i].seed((seed + i + 1) * 0x9E3779B9u);     // spread out, so that the three differ
   }
 }
 
@@ -69,12 +39,11 @@ void Cell::run(const Command& c, uint32_t nowMs) {
       else stopSmoke();
       break;
     case Verb::Fans: _fans.set(c.seconds, nowMs); break;
-    case Verb::Lights:
-    case Verb::Strobe:
-      for (uint8_t i = 0; i < 3; i++) if (c.lights & (1 << i)) _light[i].start(c, nowMs);
+    case Verb::Lights: case Verb::Strobe: case Verb::Glow: case Verb::Pulse: case Verb::Flicker: case Verb::Sparks: case Verb::Chase:
+      for (uint8_t i = 0, index = 0; i < 3; i++) if (c.lights & (1 << i)) _light[i].start(c, index++, nowMs);
       break;
     case Verb::Off: allOff(nowMs); break;
-    default: break;
+    case Verb::Info: case Verb::State: case Verb::None: break;
   }
 }
 
@@ -113,11 +82,14 @@ Pins Cell::step(uint32_t nowMs) {
   p.smoke = _smoke.on || _held;
   p.fans = _fans.on;
   p.power = _power;
-  bool lit[3];
-  for (uint8_t i = 0; i < 3; i++) lit[i] = _light[i].lit(nowMs) && _power && _ready;
-  p.left = lit[0];
-  p.middle = lit[1];
-  p.right = lit[2];
+  uint16_t level[3];
+  for (uint8_t i = 0; i < 3; i++) {
+    level[i] = _light[i].level(nowMs);                // also before the relay is ready: the effect runs on meanwhile
+    if (!_power || !_ready) level[i] = 0;
+  }
+  p.left = level[0];
+  p.middle = level[1];
+  p.right = level[2];
   return p;
 }
 

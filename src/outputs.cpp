@@ -51,9 +51,9 @@ void write(const smokecell::Pins& p) {
   set(SMOKE, p.smoke);
   set(FANS, p.fans);
   set(POWER, p.power);
-  set(LEFT_DIM, p.left);
-  set(MIDDLE_DIM, p.middle);
-  set(RIGHT_DIM, p.right);
+  set(LEFT_DIM, p.left > 0);
+  set(MIDDLE_DIM, p.middle > 0);
+  set(RIGHT_DIM, p.right > 0);
 }
 
 void allOffNow() { allLow(); }
