@@ -25,7 +25,7 @@ void Cell::lock(bool on, uint32_t nowMs) {
   if (on) {
     allOff(nowMs);
     _blocked = true;
-    _power = _ready = false;                          // the relay is open already. Closing it for the usual 5 ms would click
+    _power = _ready = false;                          // the relay is open already. Closing it for the usual wait would click
     _dark = true;
   }
   _locked = on;

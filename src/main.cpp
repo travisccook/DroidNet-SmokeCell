@@ -57,8 +57,10 @@ static void runLine(uint8_t from, const char* line) {
 }
 
 static void help() {
-  Serial.println("#SMS5 smoke 5 s   #SMF40 fans 40 s   #SML:LR|10 lights on 10 s   #SMT:LMR,8|10 strobe, 8 a second, 10 s\n"
-                 "#SMT:M,R|10 random   #SMX everything off   #SMI version   #SMQ state   state   help\n"
+  Serial.println("#SMS5 smoke 5 s   #SMF40 fans 40 s   #SMX everything off   #SMI version   #SMQ state   state   help\n"
+                 "Lights, with |seconds at the end. 100 is the brightness, 1 to 100:\n"
+                 "#SML:LMR,100|10 on   #SMT:LMR,8,100|10 strobe, 8 a second, R random   #SMG:LMR,100,2,3|10 glow, 2 s up, 3 s down\n"
+                 "#SMP:LMR,100,3|10 pulse, 3 s a breath   #SMK:LMR,100|10 flicker   #SMZ:LMR,100|10 sparks   #SMC:LMR,4,100|10 chase, 4 a second\n"
                  "Hold BOOT for smoke. Never with a dry tank.");
 }
 
