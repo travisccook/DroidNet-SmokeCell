@@ -1,0 +1,42 @@
+{
+  "node": "SmokeCell",
+  "version": "1.0.0-b2b782e",
+  "built_from_commit": "b2b782e",
+  "env": "smokecell-qtpys3-public",
+  "board": "adafruit_qtpy_esp32s3_n4r2",
+  "chip_family": 1,
+  "image_marker": "DROIDNET-IMAGE:SmokeCell:qtpys3",
+  "tested_on_hardware": true,
+  "ota_requires": "a WCB switched on and in range (the new image must hear the mesh within 30 s of booting and be heard by it after 2 minutes, or it rolls back), and mesh settings stored on the board (`state` over USB says so)",
+  "ota": {
+    "method": "wcb-relay",
+    "packet_types": {
+      "begin": 20,
+      "data": 21,
+      "ack": 22,
+      "end": 23,
+      "abort": 24
+    },
+    "data_payload": 192
+  },
+  "confirm": {
+    "ask": ";w{target},#SMI",
+    "expect": "ver={version} ",
+    "after_s": 135,
+    "tries": 4,
+    "every_s": 10
+  },
+  "files": {
+    "ota": {
+      "file": "smokecell-update.bin",
+      "size": 1032256,
+      "sha256": "f5643b5a7a62e60ce7a03ee654f15a4d9dc4760a92dc0045502482558950d4fe"
+    },
+    "full": {
+      "file": "smokecell.bin",
+      "size": 1097792,
+      "flash_at": "0x0",
+      "sha256": "2b55ff8714fe264e18b4f3a5baeb4684757e7fe3559c590c0ca794db67d0ffe2"
+    }
+  }
+}
