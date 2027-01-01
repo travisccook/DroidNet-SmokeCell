@@ -14,7 +14,8 @@ lights, on Greg Hulette's WCB mesh as `SmokeCell`, number 18. The design, with t
     include/          mesh_config.example.h. The real mesh_config.h is ignored by git
     test/             tests that need no board; image_checks.sh for the built image
     tools/            private-data check, packing an update
-    docs/             COMMANDS, DROID_TESTS, wiring.svg
+    docs/             COMMANDS, wiring.svg
+    notes/            only on the user's Mac, ignored by git: DROID_TESTS
 
 ## Build and test
 
@@ -53,7 +54,7 @@ password too, so `release/esp32/` is ignored and releases are source only.
 
 - Ask before: flashing the board, anything that runs smoke, fans or lights, pushing, merging to main, releasing. Smoke only when
   the user says they are at the droid and the tank is filled.
-- Say what was measured, calculated or never tried. Results from the droid go into `docs/DROID_TESTS.md`.
+- Say what was measured, calculated or never tried. Results from the droid go into `notes/DROID_TESTS.md`, which stays out of git.
 - Plain, short words.
 - The README says what the cell is and does, for somebody building one. No project state, test results or stories in it: those go into
-  `docs/DROID_TESTS.md`.
+  `notes/DROID_TESTS.md`.

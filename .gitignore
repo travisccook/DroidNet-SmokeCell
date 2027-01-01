@@ -2,6 +2,7 @@
 .vscode/
 .DS_Store
 .superpowers/
+notes/
 __pycache__/
 
 # The mesh password. Never committed (template: include/mesh_config.example.h)

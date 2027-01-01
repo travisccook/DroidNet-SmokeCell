@@ -3,17 +3,12 @@
 <text x="40" y="38" font-size="22" text-anchor="start" fill="#222" font-weight="bold">Smoke cell wiring</text>
 <text x="1160" y="38" font-size="13" text-anchor="end" fill="#555" font-weight="normal">Labels with the same name are joined. Lines that cross without a dot are not.</text>
 <rect x="40" y="85" width="120" height="80" rx="6" fill="#f6f7f9" stroke="#333" stroke-width="1.6"/>
-<text x="100.0" y="77" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">24 V supply</text>
+<text x="100.0" y="77" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">24 V in, fused</text>
 <text x="152" y="113" font-size="13" text-anchor="end" fill="#222" font-weight="normal">+</text>
 <text x="152" y="148" font-size="13" text-anchor="end" fill="#222" font-weight="normal">−</text>
-<polyline points="160,108 210,108" fill="none" stroke="#c62828" stroke-width="2.6"/>
-<rect x="210" y="98" width="70" height="20" rx="3" fill="#fff" stroke="#c62828" stroke-width="2"/>
-<text x="245" y="113" font-size="12" text-anchor="middle" fill="#c62828" font-weight="bold">5 A</text>
-<text x="245" y="90" font-size="12" text-anchor="middle" fill="#555" font-weight="normal">fuse</text>
-<polyline points="280,108 300,108" fill="none" stroke="#c62828" stroke-width="2.6"/>
-<polyline points="300,108 316,108" fill="none" stroke="#c62828" stroke-width="2.6"/>
-<rect x="316" y="98" width="50" height="20" rx="4" fill="#fff" stroke="#c62828" stroke-width="1.6"/>
-<text x="341.0" y="113" font-size="12" text-anchor="middle" fill="#c62828" font-weight="bold">+24 V</text>
+<polyline points="160,108 176,108" fill="none" stroke="#c62828" stroke-width="2.6"/>
+<rect x="176" y="98" width="50" height="20" rx="4" fill="#fff" stroke="#c62828" stroke-width="1.6"/>
+<text x="201.0" y="113" font-size="12" text-anchor="middle" fill="#c62828" font-weight="bold">+24 V</text>
 <polyline points="160,143 176,143" fill="none" stroke="#222" stroke-width="2.6"/>
 <rect x="176" y="133" width="50" height="20" rx="4" fill="#fff" stroke="#222" stroke-width="1.6"/>
 <text x="201.0" y="148" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">GND</text>

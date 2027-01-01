@@ -52,20 +52,22 @@ hangs for 5 seconds restarts with everything off.
 | Part | Count | Notes |
 |---|---|---|
 | [Adafruit QT Py ESP32-S3, 5700](https://www.adafruit.com/product/5700) | 1 | 4 MB flash, 2 MB PSRAM. The firmware is built for this one |
-| Wasteland vent smoke kit | 1 | pump, tank with heater, and its board. Runs on 5 V, never on 12 V |
+| Smoke kit from [Wasteland Industries](https://www.etsy.com/shop/WastelandIndustries) | 1 | pump, tank with heater, and its board. Runs on 5 V, never on 12 V. See below |
 | Relay module, 5 V, one channel | 3 | smoke, fans, lights. Set to switch on a high signal, and it has to accept 3.3 V |
 | Fan, 24 V, 30 x 30 x 10 mm | 2 | |
 | Cree CXA1304 LED, the 9 V type | 3 | about 10.5 V at 1 A |
 | Mean Well LDD-1000L LED driver | 3 | 1 A, one per LED |
 | Heat sink, 40 x 40 x 11 mm, with thermal tape | 3 | one per LED |
 | [Pololu D24V60F5, 2865](https://www.pololu.com/product/2865) | 1 | 24 V to 5 V, 6 A |
-| Fuse, 5 A | 1 | at the 24 V source |
 | Perfboard, 50 x 70 mm, and screw terminals | 1 | carries the three LED drivers |
 | Wago 221-415 | 5 | +24 V, 24 V ground, +5 V, 5 V ground, switched fan + |
 | Small LED voltmeter | 1 | optional, shows the 5 V |
 
-By calculation the cell takes up to about 2.4 A at 24 V with everything on. Its 5 V converter gives up to about 4 A, most of it
-for the tank's heater.
+**The smoke kit:** I sent Wasteland Industries a private message on Etsy, and they put a kit together for me. I am very happy with
+their product.
+
+The cell expects 24 V that is already fused before it gets there. By calculation it takes up to about 2.4 A with everything on. Its
+5 V converter gives up to about 4 A, most of it for the tank's heater.
 
 ## Wiring
 
