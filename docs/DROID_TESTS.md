@@ -27,6 +27,7 @@ With this firmware BOOT makes smoke: don't press it with a dry tank, and see the
 | 9c | `#SMG\|6`, `#SMP\|9`, `#SMC\|5` | fades are smooth, no step or flash at the ends; the chase goes left, middle, right | |
 | 9d | `#SMK\|6`, `#SMZ\|6` | looks like a failing lamp; looks like sparks | |
 | 9e | `#SML:LMR,30\|5`, filmed with a phone | bands or none: write it down | |
+| 9g | `#SML\|60`, start a USB upload while they are lit, then `#SML:L,10\|3` | dark through the upload; then only the left light, dim. After a crash the chip may remember the old brightness, and this comes closest to testing that | |
 | 9f | `#SMG:M,40\|8`, then at once `#SMZ:LR\|6` | the middle glows while the others spark | |
 
 The bench program allowed 30 s steady, or flashing a third of the time for

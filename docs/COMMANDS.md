@@ -29,6 +29,7 @@ and the values in brackets. Values can be left out from the right.
 - **Lights:** `L`, `M`, `R`, each at most once, in any order. `#SMT:R` is the right light at the usual speed. A chase needs two or
   three.
 - **Brightness:** 1 to 100, in steps that look even. 50 looks about half as bright as 100 and takes about a quarter of the power.
+  The lowest few may look the same.
 - **Glow:** the fades are part of the time. If they don't fit, both get shorter. 0 is no fade: `#SMG:M,100,0,5|5` starts bright and
   dies away.
 
@@ -41,6 +42,8 @@ light flashes at the speed divided by the number of lights. These lights are ver
 - A command sent again starts its timer from new. It doesn't add time.
 - Each light follows the newest command that names it. The others carry on. Seconds 0 turns the named lights off.
 - Effects can be mixed, one per light: `#SMG:M,40|10` and then `#SMZ:LR|10` is a glowing middle with sparks on both sides.
+- A chase on fewer lights leaves the others as they were: after `#SMC:LMR`, a `#SMC:LM` lets the right light finish the old chase.
+  Turn it off first with `#SML:R|0`.
 - Lights in one strobe command flash together, lit a third of the time. To flash them separately, send one command per light.
   With `R` every light flashes by itself: lit 30 to 120 ms, dark 40 to 400 ms. In flicker and sparks every light goes by itself too.
 - Light starts 50 ms after its command when the lights had no power yet. That is the pause for their relay.

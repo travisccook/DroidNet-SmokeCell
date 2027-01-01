@@ -65,8 +65,9 @@ void begin() {
   for (uint8_t pin : RELAYS) pinMode(pin, OUTPUT);
   pulses = true;
   for (uint8_t i = 0; i < 3; i++) {
-    last[i] = 0;
     pulses &= ledcAttachChannel(DIMS[i], PULSE_HZ, DUTY_BITS, i);
+    ledcWrite(DIMS[i], 0);                            // not by dim(): after a crash the channel still has its old duty
+    last[i] = 0;
   }
   if (pulses) plain = false;
   else dimsLow();

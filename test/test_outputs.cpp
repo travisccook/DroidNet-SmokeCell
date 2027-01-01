@@ -38,13 +38,14 @@ void pinMode(uint8_t pin, uint8_t mode) { change([&] { pins[pin].driver = mode =
 void digitalWrite(uint8_t pin, uint8_t v) { if (pins[pin].driver == PLAIN) change([&] { pins[pin].level = v; }); }
 int gpio_set_level(gpio_num_t pin, uint32_t v) { change([&] { pins[pin].level = v; }); return 0; }
 int gpio_set_direction(gpio_num_t pin, gpio_mode_t) { change([&] { pins[pin].driver = PLAIN; }); return 0; }
-// Attaching lets go of the pin for a moment, and again if it fails
+// Attaching lets go of the pin for a moment, and again if it fails. The channel starts with the duty that the chip still has: a
+// crash restarts only the processor, so that is the one from before.
 bool ledcAttachChannel(uint8_t pin, uint32_t hz, uint8_t bits, uint8_t channel) {
   CHECK(hz == 500 && bits == 14);
   for (uint8_t d : DIM) CHECK(d == pin || pins[d].channel != channel);
   change([&] { pins[pin].driver = OPEN; });
   if (!attachWorks) return false;
-  change([&] { pins[pin].driver = PULSES; pins[pin].channel = channel; pins[pin].duty = 0; });
+  change([&] { pins[pin].driver = PULSES; pins[pin].channel = channel; });
   return true;
 }
 bool ledcWrite(uint8_t pin, uint32_t duty) {
@@ -86,8 +87,11 @@ int main() {
 
   // After a crash: everything as it was, still on
   for (uint8_t pin : {A1, A2, A3, SCK, MISO, MOSI}) { pins[pin].driver = PLAIN; pins[pin].level = true; }
+  for (uint8_t pin : DIM) pins[pin].duty = 16384;
   us = 100000;
   outputs::begin();
+  CHECK(!relay(A1) && !relay(A2) && !relay(A3));
+  pass(2000);                                                 // the last old pulse
   CHECK(allLow());
   for (uint8_t pin : {A1, A2, A3}) CHECK(pins[pin].driver == PLAIN);
   for (uint8_t pin : DIM) CHECK(pins[pin].driver == PULSES);

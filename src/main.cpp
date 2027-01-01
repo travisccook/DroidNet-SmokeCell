@@ -61,6 +61,7 @@ static void help() {
                  "Lights, with |seconds at the end. 100 is the brightness, 1 to 100:\n"
                  "#SML:LMR,100|10 on   #SMT:LMR,8,100|10 strobe, 8 a second, R random   #SMG:LMR,100,2,3|10 glow, 2 s up, 3 s down\n"
                  "#SMP:LMR,100,3|10 pulse, 3 s a breath   #SMK:LMR,100|10 flicker   #SMZ:LMR,100|10 sparks   #SMC:LMR,4,100|10 chase, 4 a second\n"
+                 "Flicker, sparks, random and more than 3 flashes a second can trigger seizures.\n"
                  "Hold BOOT for smoke. Never with a dry tank.");
 }
 
