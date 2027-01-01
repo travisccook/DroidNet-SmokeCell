@@ -67,6 +67,10 @@ int main() {
   values("#SMK:LR,80|10", Verb::Flicker, LR, 0, 80, 0, 0, 10);
   values("#smz", Verb::Sparks, ALL, 0, 100, 0, 0, 3);
   values("#SMZ:R,50|0", Verb::Sparks, RIGHT, 0, 50, 0, 0, 0);
+  values("#SMU", Verb::Surge, ALL, 0, 100, 0, 0, 3);
+  values("#SMU:M,70|4", Verb::Surge, MIDDLE, 0, 70, 0, 0, 4);
+  values("#SMD", Verb::Dying, ALL, 0, 100, 0, 0, 6);
+  values("#SMD:LR,70|10", Verb::Dying, LR, 0, 70, 0, 0, 10);
   values("#SMC", Verb::Chase, ALL, 4, 100, 0, 0, 3);
   values("#SMC:LR,20,30|5", Verb::Chase, LR, 20, 30, 0, 0, 5);
 
@@ -78,7 +82,7 @@ int main() {
                         "#SML:Q", "#SML|", "#SML:L|", "#SML10", "#SML:L,0", "#SML:L,101", "#SML:L,", "#SML:L,5,5", "#SML,5", "#SML:L|100000", "#SMT:L,", "#SMT:L,0", "#SMT:L,21", "#SMT:L,300", "#SMT:L,RR",
                         "#SMT:,5", "#SMT:L,5|", "#SMT,5", "#SMT:L,5|3|4", "#SMT:L,5,0", "#SMT:L,5,101", "#SMT:L,5,5,5",
                         "#SMG:L,0", "#SMG:L,50,R", "#SMG:L,50,1,", "#SMG:L,50,1,1,1", "#SMG:L,50,100000", "#SMP:L,50,0", "#SMP:L,50,21", "#SMP:L,50,R",
-                        "#SMK:L,50,1", "#SMK5", "#SMZ:L,R", "#SMC:L", "#SMC:M|0", "#SMC:LR,0", "#SMC:LR,21", "#SMC:LR,R"}) bad(l);
+                        "#SMK:L,50,1", "#SMK5", "#SMZ:L,R", "#SMU:L,0", "#SMU:L,50,1", "#SMU5", "#SMD:L,101", "#SMD:L,50,1", "#SMC:L", "#SMC:M|0", "#SMC:LR,0", "#SMC:LR,21", "#SMC:LR,R"}) bad(l);
 
   CHECK(isOff("#SMX"));
   CHECK(isOff("#smx"));

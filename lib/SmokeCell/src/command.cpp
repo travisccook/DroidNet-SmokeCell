@@ -127,8 +127,10 @@ bool parse(const char* line, Command& out, const char*& why) {
   else if (r.take('P')) lightLine(c, Verb::Pulse, 6, 3);
   else if (r.take('K')) lightLine(c, Verb::Flicker, 5);
   else if (r.take('Z')) lightLine(c, Verb::Sparks, 3);
+  else if (r.take('U')) lightLine(c, Verb::Surge, 3);
+  else if (r.take('D')) lightLine(c, Verb::Dying, 6);
   else if (r.take('C')) lightLine(c, Verb::Chase, 3, 4);
-  else why = "after #SM comes S F L T G P K Z C X I or Q";
+  else why = "after #SM comes S F L T G P K Z U D C X I or Q";
 
   if (!why && (c.verb == Verb::Smoke || c.verb == Verb::Fans)) {
     if (r.digit() && !r.number(c.seconds, kSecondsDigits)) why = kBadTime;

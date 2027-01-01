@@ -3,6 +3,9 @@
 
 namespace smokecell {
 
+// The end of a surge: dark for a moment, then the full flash. The shortest line, 1 s, leaves 600 ms to build up.
+static constexpr uint32_t SURGE_DARK_MS = 100, SURGE_FLASH_MS = 300;
+
 uint32_t Light::draw(uint32_t from, uint32_t to) {
   _rng ^= _rng << 13;
   _rng ^= _rng >> 17;
@@ -41,7 +44,7 @@ uint16_t Light::pulse(uint32_t t) const {
   return (uint16_t)(least + (_full - least) * (in < half ? in : 2 * half - in) / half);
 }
 
-void Light::nextPiece() {
+void Light::nextPiece(uint32_t t) {
   const bool wasDark = _piece == 0;
   switch (_effect) {
     case Verb::Flicker: {                             // mostly lit, some dips, now and then black, but never twice in a row
@@ -55,6 +58,16 @@ void Light::nextPiece() {
       if (wasDark) { _piece = part(draw(60, 100)); _lasts = draw(60, 250); }
       else { _piece = 0; _lasts = draw(0, 1) ? draw(20, 80) : draw(150, 900); }
       break;
+    case Verb::Surge:                                 // a stutter. level() makes it grow
+      _piece = wasDark ? part(draw(70, 100)) : 0;
+      _lasts = wasDark ? draw(30, 120) : draw(20, 80);
+      break;
+    case Verb::Dying: {                               // a flicker with more and longer dark. level() makes it fade
+      const uint32_t gone = (uint32_t)((uint64_t)t * 100 / timer.ms);              // percent of its time
+      if (!wasDark && draw(1, 100) <= 15 + gone * 7 / 10) { _piece = 0; _lasts = draw(30, 100 + gone * 4); }
+      else { _piece = part(draw(50, 100)); _lasts = draw(40, 200); }
+      break;
+    }
     default:                                          // the random strobe
       _piece = wasDark ? _full : 0;
       _lasts = wasDark ? draw(30, 120) : draw(40, 400);
@@ -77,9 +90,16 @@ uint16_t Light::level(uint32_t nowMs) {
   }
   if (nowMs - _changed >= _lasts) {
     _changed = nowMs;
-    nextPiece();
+    nextPiece(t);
   }
   if (_effect == Verb::Sparks) return (uint16_t)(_piece * (_lasts - (nowMs - _changed)) / _lasts);    // dies away
+  if (_effect == Verb::Dying) return (uint16_t)((uint64_t)_piece * (timer.ms - t) / timer.ms);
+  if (_effect == Verb::Surge) {
+    const uint32_t left = timer.ms - t, build = timer.ms - SURGE_DARK_MS - SURGE_FLASH_MS;
+    if (left <= SURGE_FLASH_MS) return _full;
+    if (t >= build) return 0;
+    return (uint16_t)(_piece * (10 + (uint32_t)((uint64_t)50 * t / build)) / 100);      // from a tenth to six tenths
+  }
   return _piece;
 }
 

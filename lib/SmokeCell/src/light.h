@@ -31,7 +31,7 @@ class Light {
   uint16_t part(uint32_t percent) const { return (uint16_t)(_full * percent / 100); }
   uint16_t glow(uint32_t t) const;
   uint16_t pulse(uint32_t t) const;
-  void nextPiece();
+  void nextPiece(uint32_t t);
 
   Verb _effect = Verb::None;
   uint8_t _speed = 0, _index = 0, _count = 1;

@@ -109,6 +109,45 @@ static void sparks_start_at_once_and_die_away() {
   }
 }
 
+// A stutter that grows to six tenths, a tenth of a second of dark, and the full flash: the last 300 ms
+static void surge_builds_up_to_one_flash() {
+  for (const char* line : {"#SMU:L,80|1", "#SMU:L,80|3", "#SMU:L,80|20"}) for (uint32_t seed = 1; seed <= 20; seed++) {
+    One s(line, seed);
+    const uint32_t end = s.light.timer.ms, build = end - 400;
+    uint32_t early = 0, late = 0, changes = 0, was = 0;
+    for (uint32_t t = 0; t < build; t++) {
+      const uint32_t v = s.at(t);
+      CHECKF(v <= 480, "at %u: %u", (unsigned)t, (unsigned)v);
+      if (t < build / 3) early = v > early ? v : early;
+      if (t >= build / 3 * 2) late = v > late ? v : late;
+      changes += (v > 0) != (was > 0); was = v;
+    }
+    CHECKF(late > early && early > 0, "%s, seed %u: %u, then %u", line, (unsigned)seed, (unsigned)early, (unsigned)late);
+    CHECKF(changes >= 3, "%s, seed %u: %u changes", line, (unsigned)seed, (unsigned)changes);
+    for (uint32_t t = build; t < build + 100; t++) CHECK(s.at(t) == 0);
+    for (uint32_t t = build + 100; t < end; t++) CHECK(s.at(t) == 800);
+    CHECK(s.at(end) == 0);
+  }
+}
+
+// Flickers like the failing lamp, weaker and with more and longer dark, until it is out
+static void dying_lamp_goes_out() {
+  for (uint32_t seed = 1; seed <= 20; seed++) {
+    One d("#SMD:L,80|30", seed);
+    CHECK(d.at(0) > 0);
+    uint32_t dark[3] = {0, 0, 0}, top[3] = {0, 0, 0};
+    for (uint32_t t = 0; t < 30000; t++) {
+      const uint32_t v = d.at(t), third = t / 10000;
+      CHECKF(v <= 800 * (30000 - t) / 30000 + 1, "at %u: %u", (unsigned)t, (unsigned)v);
+      dark[third] += v == 0;
+      if (v > top[third]) top[third] = v;
+    }
+    CHECKF(dark[2] > 2 * dark[0], "seed %u: dark %u, %u, %u ms", (unsigned)seed, (unsigned)dark[0], (unsigned)dark[1], (unsigned)dark[2]);
+    CHECKF(top[0] > 600 && top[1] < 540 && top[2] > 100 && top[2] < 270, "seed %u: top %u, %u, %u", (unsigned)seed, (unsigned)top[0], (unsigned)top[1], (unsigned)top[2]);
+    CHECK(d.at(30000) == 0);
+  }
+}
+
 static void chase_goes_round() {
   for (const char* line : {"#SMC:LMR,4,70|30", "#SMC:LR,4,70|30"}) {
     const uint32_t n = line[6] == 'M' ? 3 : 2;
@@ -123,13 +162,13 @@ static void chase_goes_round() {
 }
 
 static void every_effect_ends_on_time_also_after_the_longest() {
-  for (const char* l : {"#SML", "#SMT:L,20", "#SMT:L,R", "#SMG", "#SMP:L,100,20", "#SMK", "#SMZ", "#SMC:LMR,20"}) {
+  for (const char* l : {"#SML", "#SMT:L,20", "#SMT:L,R", "#SMG", "#SMP:L,100,20", "#SMK", "#SMZ", "#SMU", "#SMD", "#SMC:LMR,20"}) {
     char line[40];
     snprintf(line, sizeof line, "%s|99999", l);
     One o(line);
     bool lit = false;
     for (uint32_t t = 99990000u; t < 99999000u; t++) { const uint32_t v = o.at(t); CHECK(v <= FULL); lit |= v > 0; }
-    CHECKF(lit, "%s", line);
+    CHECKF(lit == (l[3] != 'D'), "%s", line);                 // a dying lamp is out by then
     CHECKF(o.at(99999000u) == 0, "%s", line);
   }
 }
@@ -181,6 +220,8 @@ int main() {
   pulse_breathes();
   flicker_is_mostly_lit_and_uneven();
   sparks_start_at_once_and_die_away();
+  surge_builds_up_to_one_flash();
+  dying_lamp_goes_out();
   chase_goes_round();
   every_effect_ends_on_time_also_after_the_longest();
   lines_of_before_do_the_same();

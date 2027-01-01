@@ -24,6 +24,8 @@ and the values in brackets. Values can be left out from the right.
 | `#SMP:M,60,3\|12` | pulse: slow breathing, down to a tenth of the brightness | brightness (100); seconds a breath, 1 to 20 (3) | (6) |
 | `#SMK:LMR,80\|10` | flicker: a failing lamp, mostly lit, with uneven dips and short blackouts | brightness (100) | (5) |
 | `#SMZ:LMR,100\|5` | sparks: dark, then sudden bursts that die away | brightness (100) | (3) |
+| `#SMU:LMR,100\|3` | surge: a stutter that grows, a moment of dark, one full flash, then out | brightness (100) | (3) |
+| `#SMD:LMR,100\|6` | dying lamp: a flicker that gets weaker, with longer blackouts, until it is out | brightness (100) | (6) |
 | `#SMC:LMR,4,100\|5` | chase: one light at a time, left, middle, right | lights a second, 1 to 20 (4); brightness (100) | (3) |
 
 - **Lights:** `L`, `M`, `R`, each at most once, in any order. `#SMT:R` is the right light at the usual speed. A chase needs two or
@@ -33,7 +35,8 @@ and the values in brackets. Values can be left out from the right.
 - **Glow:** the fades are part of the time. If they don't fit, both get shorter. 0 is no fade: `#SMG:M,100,0,5|5` starts bright and
   dies away.
 
-**These can trigger seizures in sensitive people:** flicker, sparks, random strobe and a strobe above 3 a second. In a chase each
+**These can trigger seizures in sensitive people:** flicker, sparks, surge, dying lamp, random strobe and a strobe above 3 a
+second. In a chase each
 light flashes at the speed divided by the number of lights. These lights are very bright.
 
 ## How they work together
@@ -45,7 +48,8 @@ light flashes at the speed divided by the number of lights. These lights are ver
 - A chase on fewer lights leaves the others as they were: after `#SMC:LMR`, a `#SMC:LM` lets the right light finish the old chase.
   Turn it off first with `#SML:R|0`.
 - Lights in one strobe command flash together, lit a third of the time. To flash them separately, send one command per light.
-  With `R` every light flashes by itself: lit 30 to 120 ms, dark 40 to 400 ms. In flicker and sparks every light goes by itself too.
+  With `R` every light flashes by itself: lit 30 to 120 ms, dark 40 to 400 ms. In flicker, sparks, surge and dying lamp
+  every light goes by itself too. Only the flash at the end of a surge comes from all its lights at once, in its last 0.3 s.
 - Light starts 50 ms after its command when the lights had no power yet. That is the pause for their relay.
 - There is no maximum time and no rest time. `#SMS500` is 500 seconds of smoke.
 - A line that isn't understood does nothing. On USB it prints why.

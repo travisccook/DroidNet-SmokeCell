@@ -39,7 +39,8 @@ void Cell::run(const Command& c, uint32_t nowMs) {
       else stopSmoke();
       break;
     case Verb::Fans: _fans.set(c.seconds, nowMs); break;
-    case Verb::Lights: case Verb::Strobe: case Verb::Glow: case Verb::Pulse: case Verb::Flicker: case Verb::Sparks: case Verb::Chase:
+    case Verb::Lights: case Verb::Strobe: case Verb::Glow: case Verb::Pulse: case Verb::Flicker: case Verb::Sparks:
+    case Verb::Surge: case Verb::Dying: case Verb::Chase:
       for (uint8_t i = 0, index = 0; i < 3; i++) if (c.lights & (1 << i)) _light[i].start(c, index++, nowMs);
       break;
     case Verb::Off: allOff(nowMs); break;

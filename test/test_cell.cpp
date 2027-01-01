@@ -326,7 +326,7 @@ static void chase_of_the_outer_two() {
 
 // The relay stays closed through an effect's dark moments, and keeps its order at every start and end
 static void power_through_effects() {
-  for (const char* l : {"#SMG:LMR,100,1,1|3", "#SMP|3", "#SMK|3", "#SMZ|3", "#SMC|3"}) {
+  for (const char* l : {"#SMG:LMR,100,1,1|3", "#SMP|3", "#SMK|3", "#SMZ|3", "#SMU|3", "#SMD|3", "#SMC|3"}) {
     Rig r;
     for (int n = 0; n < 2; n++) {
       const uint32_t t0 = r.now;

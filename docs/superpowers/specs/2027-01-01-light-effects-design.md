@@ -9,7 +9,7 @@ the building blocks. The show itself comes later, and is designed with the user 
 
 ## Goals
 
-- Brightness for every light effect, and five new effects, each one command that the cell times by itself.
+- Brightness for every light effect, and seven new effects, each one command that the cell times by itself.
 - Any mix: each light follows the newest command that names it.
 - The later show can start the same effects from inside the firmware.
 
@@ -35,8 +35,11 @@ calls.
 | `#SMP:M,60,3\|12` | pulse: breathes between a tenth of the brightness and all of it | brightness (100), seconds per breath 1 to 20 (3) | 6 |
 | `#SMK:LMR,80\|10` | flicker: a failing lamp. Mostly lit, with uneven dips and short blackouts | brightness (100) | 5 |
 | `#SMZ:LMR,100\|5` | sparks: dark, then bursts that start at once and die away | brightness (100) | 3 |
+| `#SMU:LMR,100\|3` | surge: a stutter that grows, a moment of dark, one full flash, then out | brightness (100) | 3 |
+| `#SMD:LMR,100\|6` | dying lamp: a flicker that gets weaker until it is out | brightness (100) | 6 |
 | `#SMC:LMR,4,100\|5` | chase: one light at a time, left, middle, right | lights a second 1 to 20 (4), brightness (100) | 3 |
 
+- Surge and dying lamp were added at the user's word on 2027-01-01, after the rest was built.
 - Brightness is 1 to 100. Steps look even to the eye, so 50 looks about half as bright and takes about a quarter of the power.
   100 is the same full light as now.
 - Glow: the fades are part of the time. If both don't fit, they are shortened in proportion. 0 is no fade.
@@ -46,7 +49,7 @@ calls.
 - All present lines keep their meaning. `#SMQ` and `#SMI` answer in the same form, because Signal Booster and the user's
   Preflight button use them.
 
-**Seizure warning:** flicker, sparks, random strobe and a strobe above 3 a second can set off seizures in sensitive people. A
+**Seizure warning:** flicker, sparks, surge, dying lamp, random strobe and a strobe above 3 a second can set off seizures in sensitive people. A
 chase makes each light flash at its speed divided by the number of lights. The docs say so at each effect.
 
 ## How it is built

@@ -6,7 +6,7 @@
 namespace smokecell {
 
 enum : uint8_t { LEFT = 1, MIDDLE = 2, RIGHT = 4, ALL_LIGHTS = 7 };
-enum class Verb : uint8_t { None, Smoke, Fans, Lights, Strobe, Glow, Pulse, Flicker, Sparks, Chase, Off, Info, State };
+enum class Verb : uint8_t { None, Smoke, Fans, Lights, Strobe, Glow, Pulse, Flicker, Sparks, Surge, Dying, Chase, Off, Info, State };
 
 constexpr uint8_t RANDOM = 0;                         // Command::speed of a random strobe
 constexpr uint8_t MAX_SPEED = 20;
