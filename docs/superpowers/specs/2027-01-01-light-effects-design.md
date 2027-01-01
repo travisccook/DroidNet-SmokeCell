@@ -1,6 +1,6 @@
 # Light effects: design
 
-**Status: waiting for the user's approval.** Nothing is built yet.
+**Status: approved by the user 2027-01-01.** Nothing is built yet.
 
 ## Why
 
@@ -51,8 +51,8 @@ chase makes each light flash at its speed divided by the number of lights. The d
 
 ## How it is built
 
-- The light code moves out of `cell` into its own `light.{h,cpp}`. For a time it gives each light a level from 0 to 100. Still
-  plain C++: no floats, no Arduino. The level becomes a duty by a small table.
+- The light code moves out of `cell` into its own `light.{h,cpp}`. For a time it gives each light a level from 0 to 1000, so
+  that slow fades don't step. Still plain C++: no floats, no Arduino. The square of the level becomes the duty.
 - `Pins` carries three levels in place of on and off. `outputs` makes them 500 Hz pulses, the fastest the drivers' data sheet
   allows, with the chip's own pulse hardware.
 - A later show starts effects with the same `Command` that a line is read into.
@@ -72,8 +72,8 @@ chase makes each light flash at its speed divided by the number of lights. The d
   clock starting over; mixed effects; every present line gives the same as before; relay order and all-off with pulses running.
 - On the droid, each on the user's word, no smoke needed: relays and lights while the board starts and restarts; each light by
   itself; each effect; the lowest brightness that looks even; whether a camera shows bands.
-- The lowest usable brightness is not known. The data sheet doesn't say how the driver behaves on very short pulses. The bottom
-  of the table is set after that test.
+- The lowest usable brightness is not known. The data sheet doesn't say how the driver behaves on very short pulses. The smallest
+  duty is set after that test.
 
 ## Afterwards
 
