@@ -29,6 +29,8 @@ PLATFORMIO_BUILD_DIR=/tmp/smokecell-example PLATFORMIO_BUILD_FLAGS=-DMESH_USE_EX
 python3 tools/check_private.py                                       # also the pre-commit hook: sh tools/install_hooks.sh
 ```
 
+One `pio run` at a time, also with separate build folders: they share a file in `~/.platformio`.
+
 ## Rules that must hold
 
 - **Off at start.** `outputs::begin()` is the first thing in `setup()`. Nothing about smoke, fans or lights survives a restart.
