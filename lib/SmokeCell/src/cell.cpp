@@ -74,7 +74,7 @@ void Cell::run(const Command& c, uint32_t nowMs) {
       for (uint8_t i = 0; i < 3; i++) if (c.lights & (1 << i)) _light[i].start(c, nowMs);
       break;
     case Verb::Off: allOff(nowMs); break;
-    case Verb::Info: case Verb::State: case Verb::None: break;
+    default: break;
   }
 }
 
