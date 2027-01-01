@@ -1,4 +1,4 @@
-# The tests that need no board, and both images built with placeholder mesh settings. A good build is not a test on the cell.
+# The tests that need no board, the images with placeholder mesh settings, and the public one. A good build is not a test on the cell.
 name: ci
 on: [push, pull_request]
 permissions:
@@ -23,5 +23,6 @@ jobs:
           path: ~/.platformio
           key: pio-${{ hashFiles('platformio.ini') }}
       - run: pip install platformio
-      - run: pio run -e smokecell-qtpys3 -e smokecell-qtpys3-rollbacktest
-      - run: test/image_checks.sh smokecell-qtpys3 smokecell-qtpys3-rollbacktest
+      - run: pio run -e smokecell-qtpys3 -e smokecell-qtpys3-rollbacktest -e smokecell-qtpys3-public
+      - run: test/image_checks.sh smokecell-qtpys3 smokecell-qtpys3-rollbacktest smokecell-qtpys3-public
+      - run: python3 tools/release_esp32.py --public

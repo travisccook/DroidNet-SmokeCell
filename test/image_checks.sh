@@ -15,6 +15,9 @@ for env in "$@"; do
   "$NM" --defined-only "$dir/src/main.cpp.o" | grep -q ' T verifyRollbackLater$' || { echo "FAIL $env: verifyRollbackLater() is missing, a bad update would never go back"; fail=1; }
   # The board refuses an update without it.
   grep -qa 'DROIDNET-IMAGE:SmokeCell:qtpys3' "$dir/firmware.bin" || { echo "FAIL $env: the image marker is missing (src/ota/ota_core.h)"; fail=1; }
+  case "$env" in *-public)
+    { grep -qa 'SMOKECELL-SETTINGS:none' "$dir/firmware.bin" && ! grep -qaE 'SMOKECELL-SETTINGS:built-in|/(Users|home)/' "$dir/firmware.bin"; } || { echo "FAIL $env: mesh settings or a home folder in it"; fail=1; } ;;
+  esac
 done
 [ $fail = 0 ] && echo "image checks OK"
 exit $fail

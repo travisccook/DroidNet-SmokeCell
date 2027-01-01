@@ -1,6 +1,6 @@
 # A ready-made .bin, set up over USB: design
 
-**Status: waiting for the user's approval.** Nothing is built yet.
+**Status: approved by the user 2027-01-01**, with the two added checks marked below.
 
 ## Why
 
@@ -57,7 +57,7 @@ Without settings the cell works over USB and with BOOT, and its own light is yel
 
 - `release/smokecell.bin`: everything for an empty board, for address 0x0. Flashing it again over USB erases the settings.
 - `release/smokecell-update.bin` and `release/manifest.json`: for updates over the mesh. These keep the settings.
-- In the repo, like the lifter and the fan. The release tool refuses a file that was built with settings, or that has a home
+- In the repo, like the lifter and the fan. Until a board has run them they stay in `release/candidate/`, which git ignores. The release tool refuses a file that was built with settings, or that has a home
   folder's name in it.
 
 ## The user's cell
@@ -76,5 +76,7 @@ version would come back by itself after 30 s.
 ## Tests
 
 - On the Mac, written first: every `mesh` line and its wrong forms, stored settings damaged or missing, no password in any output.
+- Added with the approval: the settings are still there after a real update over the mesh, and newer versions read settings that
+  older ones stored (a test holds the stored bytes of version 1).
 - On the board: an empty QT Py with the public file, set up by hand as the README says; then the user's cell over the mesh.
 - The public `.bin` goes into the repo only after it has run on a real board.

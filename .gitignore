@@ -9,6 +9,8 @@ __pycache__/
 include/mesh_config.h
 # A built image for an update over the mesh: it has the mesh password inside
 release/esp32/
+# The public files, until a board has run them
+release/candidate/
 
 # Made by the ESP32 platform on every build
 src/idf_component.yml*

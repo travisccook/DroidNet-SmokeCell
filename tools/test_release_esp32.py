@@ -104,5 +104,60 @@ class ReleaseManifestTest(unittest.TestCase):
         self.assertEqual(release_esp32.newer_sources(100.0, {"a.cpp": 90.0, "b.h": 101.0}), ["b.h"])
 
 
+NONE, BUILT_IN = b"SMOKECELL-SETTINGS:none", b"SMOKECELL-SETTINGS:built-in"
+
+
+class PublicReleaseTest(unittest.TestCase):
+    def test_only_an_image_without_settings_is_public(self):
+        release_esp32.check_public(b"x" + NONE + b"x", "/opt/me")
+        for image in (b"x", b"x" + BUILT_IN, NONE + b"x" + BUILT_IN):
+            with self.assertRaises(ValueError):
+                release_esp32.check_public(image, "/opt/me")
+
+    def test_no_home_folder_in_it(self):
+        for path in (b"/Us" b"ers/other/x.cpp", b"/ho" b"me/pi/x.cpp", b"/opt/me/x.cpp", b"C:\\Us" b"ers\\me\\x.cpp"):
+            with self.assertRaises(ValueError):
+                release_esp32.check_public(NONE + path, "/opt/me")
+
+    def test_full_image_layout(self):
+        full = release_esp32.full_image(b"B" * 100, b"P" * 3072, b"O" * 8192, b"A" * 50)
+        self.assertEqual(len(full), 0x10000 + 50)
+        self.assertEqual(full[:100], b"B" * 100)
+        self.assertEqual(full[0x8000:0x8000 + 3072], b"P" * 3072)
+        self.assertEqual(full[0x9000:0xe000], b"\xff" * 0x5000)        # the settings: erased
+        self.assertEqual(full[0xe000:0x10000], b"O" * 8192)
+        self.assertEqual(full[0x10000:], b"A" * 50)
+
+    def test_full_image_refuses_parts_that_overlap(self):
+        with self.assertRaises(ValueError):
+            release_esp32.full_image(b"B" * 0x8001, b"P", b"O", b"A")
+        with self.assertRaises(ValueError):
+            release_esp32.full_image(b"B", b"P" * 0x1001, b"O", b"A")
+        with self.assertRaises(ValueError):
+            release_esp32.full_image(b"B", b"P", b"O" * 0x2001, b"A")
+
+    def test_public_manifest(self):
+        m = release_esp32.build_manifest(b"abc", "1.0.0-abc1234", "abc1234", release_esp32.PUBLIC_ENV, b"full")
+        self.assertEqual(m["version"], "1.0.0-abc1234")                  # what the board announces, nothing added
+        self.assertEqual(m["files"]["ota"]["file"], "smokecell-update.bin")
+        self.assertEqual(m["files"]["ota"]["size"], 3)
+        self.assertEqual(m["files"]["full"], {"file": "smokecell.bin", "size": 4, "flash_at": "0x0",
+                                              "sha256": hashlib.sha256(b"full").hexdigest()})
+        self.assertNotIn("full", release_esp32.build_manifest(b"abc", "1", "a")["files"])
+
+    def test_public_image_is_not_made_from_changed_files(self):
+        release_esp32.check_clean("abc1234", [])
+        with self.assertRaises(ValueError):
+            release_esp32.check_clean("abc1234-dirty", [])
+        with self.assertRaises(ValueError):
+            release_esp32.check_clean("abc1234", ["src/main.cpp"])
+
+    def test_the_firmware_has_these_words(self):
+        with open(os.path.join(release_esp32.ROOT, "src", "mesh", "mesh.h")) as f:
+            text = f.read()
+        self.assertIn(NONE.decode(), text)
+        self.assertIn(BUILT_IN.decode(), text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9,7 +9,8 @@ lights, on Greg Hulette's WCB mesh as `SmokeCell`, number 18. The design, with t
 
 ## Layout
 
-    lib/SmokeCell/    the logic: plain C++17, no Arduino, no heap, no floats. command, light (the effects), cell (timers, relay, BOOT), report
+    lib/SmokeCell/    the logic: plain C++17, no Arduino, no heap, no floats. command, light (the effects), cell (timers, relay, BOOT), report,
+                      settings (the mesh settings)
     src/              pins, USB, main loop; mesh/ the WCB mesh and its updates; ota/ the update rules, plain C++
     include/          mesh_config.example.h. The real mesh_config.h is ignored by git
     test/             tests that need no board; image_checks.sh for the built image
@@ -22,8 +23,9 @@ lights, on Greg Hulette's WCB mesh as `SmokeCell`, number 18. The design, with t
 ```bash
 test/run.sh                                                          # a few seconds
 python3 -B -m unittest discover -s tools
-PLATFORMIO_BUILD_FLAGS=-DMESH_USE_EXAMPLE_CONFIG ~/.platformio/penv/bin/pio run    # without the real mesh settings
-test/image_checks.sh
+~/.platformio/penv/bin/pio run -e smokecell-qtpys3-public            # the public image, without mesh settings
+test/image_checks.sh smokecell-qtpys3-public
+PLATFORMIO_BUILD_DIR=/tmp/smokecell-example PLATFORMIO_BUILD_FLAGS=-DMESH_USE_EXAMPLE_CONFIG ~/.platformio/penv/bin/pio run
 python3 tools/check_private.py                                       # also the pre-commit hook: sh tools/install_hooks.sh
 ```
 
@@ -45,10 +47,15 @@ python3 tools/check_private.py                                       # also the 
 - A line that is too long or not understood does nothing. Never cut one short: half of it could be a valid command.
 - An update refuses an image without `DROIDNET-IMAGE:SmokeCell:qtpys3`, and `verifyRollbackLater()` must stay in `main.cpp.o`.
 
+- **The mesh settings survive every update.** The stored bytes (`pack` in `settings.cpp`) only ever grow at the end, and a test holds
+  those of version 1. Without settings there is no mesh client (`mesh::wcb` is `nullptr`), and everything else works.
+- **"mesh" lines only from USB, and nothing typed is repeated** unless it starts with `#SM`: it may hold the password.
+
 ## Never in git, never shown
 
-`include/mesh_config.h` holds the mesh password. Never open, print or copy it; the user puts it in place. A built image holds the
-password too, so `release/esp32/` is ignored and releases are source only.
+`include/mesh_config.h` holds the mesh password. Never open, print or copy it; the user puts it in place. Plain `pio run` builds it in,
+so that image holds the password too, and `release/esp32/` is ignored. Only `tools/release_esp32.py --public` makes files for
+everybody. They wait in `release/candidate/` (ignored) and move to `release/` once a board has run them.
 
 ## With the user
 

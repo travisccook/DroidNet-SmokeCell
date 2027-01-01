@@ -7,7 +7,7 @@
 //   src/ota/ota_validity.h  a new image keeps itself only if it hears the mesh, stays up and is heard
 // This file only moves bytes: WCB_Client's raw-packet hook (Wi-Fi task) copies OTA-sized packets into
 // a FreeRTOS queue and returns; loop() drains it through otaService(), where esp_ota_* may block.
-// Include after mesh.h (it uses mesh::wcb and the MESH_* settings).
+// Include after mesh.h (it uses mesh::wcb and its settings).
 // Copyright (c) 2026 Travis Cook. SPDX-License-Identifier: MIT
 #pragma once
 #include <Arduino.h>
@@ -73,7 +73,7 @@ constexpr uint8_t OTA_CHIP_FAMILY_S3 = 1;
 struct OtaPktSlot { uint8_t buf[244]; uint16_t len; };
 
 static EspOtaFlash                       gOtaFlash;
-static smokeota::Session<EspOtaFlash>    gOtaSession(gOtaFlash, OTA_CHIP_FAMILY_S3, MESH_DEVICE_ID, MESH_PASSWORD);
+static smokeota::Session<EspOtaFlash>*   gOtaSession = nullptr;      // made with the mesh, see otaAttach()
 static smokeota::ValidityGate            gOtaGate;
 static QueueHandle_t                     gOtaQueue = nullptr;
 
@@ -87,14 +87,17 @@ static void otaRawHook(const uint8_t* /*mac*/, const uint8_t* data, int len) {
   xQueueSend(gOtaQueue, &s, 0);
 }
 
-// Called from start() before wcb.begin().
+// Called from start() before wcb->begin().
 static void otaAttach() {
+  static smokeota::Session<EspOtaFlash> session(gOtaFlash, OTA_CHIP_FAMILY_S3, running.id, running.password);
+  gOtaSession = &session;
   if (!gOtaQueue) gOtaQueue = xQueueCreate(12, sizeof(OtaPktSlot));
   if (!gOtaQueue) { Serial.println(F("[ota] DISABLED: could not create the OTA packet queue (out of memory)")); return; }
-  wcb.onRawPacket(otaRawHook);
+  wcb->onRawPacket(otaRawHook);
 }
 
 // Called from setup() after mesh::begin() and Serial.begin(): arm the validity gate if this image is new.
+// Without mesh settings it hears nobody, and gives way to the old one that had some.
 static void otaBegin() {
   const esp_partition_t* run = esp_ota_get_running_partition();
   esp_ota_img_states_t st = ESP_OTA_IMG_UNDEFINED;
@@ -102,13 +105,13 @@ static void otaBegin() {
   gOtaGate.begin(pending, millis());
   Serial.printf("[ota] running %s, fw %s\n", run ? run->label : "?", SM_FW_VERSION);
   if (pending) {
-    wcb.setTxWatchdog(true, 10000);        // ask the mesh often while the gate waits for its answer
+    if (wcb) wcb->setTxWatchdog(true, 10000);        // ask the mesh often while the gate waits for its answer
     Serial.println(F("[ota] new image: must hear the mesh within 30 s, and be heard after 2 minutes, or it rolls back"));
   }
 }
 
 static void otaSend(const smokeota::CtrlPkt& ack) {
-  wcb.sendRawPacket(ack.targetWCB, (const uint8_t*)&ack, sizeof ack);
+  wcb->sendRawPacket(ack.targetWCB, (const uint8_t*)&ack, sizeof ack);
 }
 
 // Call first in EVERY loop() pass. True while a transfer is live, and for at least one pass whenever the pins were cut:
@@ -117,23 +120,23 @@ static bool otaService() {
   static uint32_t lastPrint = 0;
   OtaPktSlot s;
   while (gOtaQueue && xQueueReceive(gOtaQueue, &s, 0) == pdTRUE) {
-    bool wasActive = gOtaSession.active();
+    bool wasActive = gOtaSession->active();
     uint8_t type = s.buf[40];
-    smokeota::Reply r = gOtaSession.onPacket(s.buf, s.len, millis());
-    if (type == smokeota::PT_BEGIN) gOtaSession.touch(millis());   // the erase must not eat the idle window
+    smokeota::Reply r = gOtaSession->onPacket(s.buf, s.len, millis());
+    if (type == smokeota::PT_BEGIN) gOtaSession->touch(millis());   // the erase must not eat the idle window
     if (!r.send) continue;
     otaSend(r.ack);
     if (type == smokeota::PT_BEGIN) {
       if (r.ack.status == smokeota::ST_OK) lastPrint = 0;
       Serial.printf("[ota] BEGIN session %u from W%u: %s\n", (unsigned)r.ack.sessionId,
                     (unsigned)r.ack.targetWCB, r.ack.status == smokeota::ST_OK ? "ok" : "refused");
-    } else if (type == smokeota::PT_DATA && gOtaSession.active()
-               && gOtaSession.written() - lastPrint >= 65536) {
-      lastPrint = gOtaSession.written();
+    } else if (type == smokeota::PT_DATA && gOtaSession->active()
+               && gOtaSession->written() - lastPrint >= 65536) {
+      lastPrint = gOtaSession->written();
       Serial.printf("[ota] %u B received\n", (unsigned)lastPrint);
     } else if (type == smokeota::PT_END) {
       Serial.printf("[ota] END: %s\n", r.reboot ? "verified, rebooting into the new image" : "refused");
-    } else if (wasActive && !gOtaSession.active()) {
+    } else if (wasActive && !gOtaSession->active()) {
       Serial.println(F("[ota] session ended"));
     }
     if (r.reboot) {
@@ -143,17 +146,17 @@ static bool otaService() {
       ESP.restart();
     }
   }
-  gOtaSession.tick(millis());
+  if (gOtaSession) gOtaSession->tick(millis());
 
   // Any WCB heard since boot counts, including a learned one above the configured quantity.
-  for (uint8_t n = 1; n <= WCB_MAX_BOARDS; n++) {
-    if (wcb.isOnline(n)) { gOtaGate.meshHeard(); break; }
+  for (uint8_t n = 1; wcb && n <= WCB_MAX_BOARDS; n++) {
+    if (wcb->isOnline(n)) { gOtaGate.meshHeard(); break; }
   }
-  const bool hearsUs = gOtaGate.armed() && wcb.getTxWatchStatus().sinceProofMs < 45000UL;   // "never" is the largest value
+  const bool hearsUs = gOtaGate.armed() && wcb && wcb->getTxWatchStatus().sinceProofMs < 45000UL;   // "never" is the largest value
   switch (gOtaGate.poll(millis(), hearsUs)) {
     case smokeota::Verdict::VALID:
       esp_ota_mark_app_valid_cancel_rollback();
-      wcb.setTxWatchdog(true);             // back to the normal pace
+      if (wcb) wcb->setTxWatchdog(true);             // back to the normal pace
       Serial.println(F("[ota] new image marked valid"));
       break;
     case smokeota::Verdict::INVALID:
@@ -168,7 +171,7 @@ static bool otaService() {
     case smokeota::Verdict::NONE:
       break;
   }
-  const bool busy = gOtaSession.active() || gOtaCut;
+  const bool busy = (gOtaSession && gOtaSession->active()) || gOtaCut;
   gOtaCut = false;
   return busy;
 }

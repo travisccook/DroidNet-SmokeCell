@@ -7,8 +7,13 @@ Run after `pio run -e smokecell-qtpys3` (or `--env smokecell-qtpys3-rollbacktest
 image). Writes release/esp32/<image>.bin and release/esp32/manifest.json (size, SHA-256, chip family, version) for the Booster's
 "Update a mesh node" feature to check before it sends anything.
 
-The .bin has this droid's mesh password compiled in (include/mesh_config.h). release/esp32/ is
-gitignored: never commit or share it.
+A build with include/mesh_config.h has that droid's mesh password inside. release/esp32/ is gitignored: never commit or
+share it.
+
+--public packs `pio run -e smokecell-qtpys3-public` in place of that: the files for everybody, without any settings, into
+release/candidate/. They move to release/ once a board has run them.
+    smokecell.bin           the whole flash up to the end of the program, for address 0x0. Erases stored settings
+    smokecell-update.bin    the program alone, for an update over the mesh. Keeps them
 Copyright (c) 2026 Travis Cook. SPDX-License-Identifier: MIT
 """
 import argparse
@@ -20,6 +25,7 @@ import subprocess
 import sys
 
 DEFAULT_ENV = "smokecell-qtpys3"
+PUBLIC_ENV = "smokecell-qtpys3-public"
 OTA_ENVS = ("smokecell-qtpys3", "smokecell-qtpys3-rollbacktest")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,6 +66,36 @@ def check_version_in_image(image, version):
                          "Rebuild it, then run this again.")
 
 
+SETTINGS_NONE = b"SMOKECELL-SETTINGS:none"           # BUILT_IN in src/mesh/mesh.h
+SETTINGS_BUILT_IN = b"SMOKECELL-SETTINGS:built-in"
+HOME = re.compile(rb"/(?:Users|home)/[A-Za-z0-9._-]+|[A-Za-z]:[\\/]+Users[\\/]")
+
+
+def check_public(image, home):
+    """Nothing private in a file for everybody."""
+    if SETTINGS_NONE not in image or SETTINGS_BUILT_IN in image:
+        raise ValueError(f"the image may hold mesh settings. Build it with `pio run -e {PUBLIC_ENV}`.")
+    if HOME.search(image) or home.encode() in image:
+        raise ValueError("the image holds the path of a home folder (-fmacro-prefix-map in platformio.ini).")
+
+
+def check_clean(commit, newer):
+    if commit.endswith("-dirty") or newer:
+        raise ValueError("a public image is made from a commit: commit everything, build again, then run this again.")
+
+
+def full_image(bootloader, partitions, boot_app0, app):
+    """One file for address 0x0. The layout is min_spiffs.csv's. Gaps are 0xFF, erased flash, also where settings are stored
+    (0x9000 to 0xe000). PlatformIO's firmware.factory.bin also puts Adafruit's UF2 loader into the second program slot:
+    three times the size, and the first update overwrites it."""
+    out = bytearray()
+    for start, end, part in ((0, 0x8000, bootloader), (0x8000, 0x9000, partitions), (0xe000, 0x10000, boot_app0), (0x10000, 0x1f0000, app)):
+        if len(part) > end - start:
+            raise ValueError(f"the part for 0x{start:x} is too long")
+        out += b"\xff" * (start - len(out)) + part
+    return bytes(out)
+
+
 def newer_sources(bin_mtime, source_mtimes):
     """Source files changed after the image was built."""
     return sorted(p for p, m in source_mtimes.items() if m > bin_mtime)
@@ -77,21 +113,23 @@ def _source_mtimes():
 
 
 def build_bin_path(env):
-    if env not in OTA_ENVS:
+    if env not in OTA_ENVS + (PUBLIC_ENV,):
         raise ValueError(f"{env} is not an OTA env (one of: {', '.join(OTA_ENVS)})")
     return os.path.join(ROOT, ".pio", "build", env, "firmware.bin")
 
 
 def bin_name(env):
+    if env == PUBLIC_ENV:
+        return "smokecell-update.bin"
     return "smokecell-qtpys3" + env[len(DEFAULT_ENV):].lower() + ".bin"
 
 
-def build_manifest(bin_bytes, version, commit, env=DEFAULT_ENV):
+def build_manifest(bin_bytes, version, commit, env=DEFAULT_ENV, full=None):
     if not bin_bytes:
         raise ValueError("firmware image is empty")
-    if env != DEFAULT_ENV:
+    if env not in (DEFAULT_ENV, PUBLIC_ENV):
         version += env[len(DEFAULT_ENV):].lower()      # e.g. 1.0.0-abc1234-rollbacktest: never mistaken for a release
-    return {
+    manifest = {
         "node": "SmokeCell",
         "version": version,
         "built_from_commit": commit,
@@ -117,6 +155,10 @@ def build_manifest(bin_bytes, version, commit, env=DEFAULT_ENV):
             }
         },
     }
+    if full:
+        manifest["files"]["full"] = {"file": "smokecell.bin", "size": len(full), "flash_at": "0x0",
+                                     "sha256": hashlib.sha256(full).hexdigest()}
+    return manifest
 
 
 def _git(*args):
@@ -124,11 +166,26 @@ def _git(*args):
                           check=True).stdout.strip()
 
 
+def _read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def full_parts(app_path):
+    """Bootloader, partition table, and the note that says "start the first program"."""
+    build = os.path.dirname(app_path)
+    core = os.environ.get("PLATFORMIO_CORE_DIR") or os.path.join(os.path.expanduser("~"), ".platformio")
+    return (os.path.join(build, "bootloader.bin"), os.path.join(build, "partitions.bin"),
+            os.path.join(core, "packages", "framework-arduinoespressif32", "tools", "partitions", "boot_app0.bin"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--env", default=DEFAULT_ENV, choices=OTA_ENVS,
                     help="PlatformIO env whose image to package (default %(default)s)")
-    env = ap.parse_args().env
+    ap.add_argument("--public", action="store_true", help="the files for everybody, without mesh settings")
+    args = ap.parse_args()
+    env = PUBLIC_ENV if args.public else args.env
     src = build_bin_path(env)
     if not os.path.isfile(src):
         sys.exit(f"no build at {src}: run `pio run -e {env}` first")
@@ -146,21 +203,30 @@ def main():
     except ValueError as e:
         sys.exit(str(e))
     newer = newer_sources(os.path.getmtime(src), _source_mtimes())
-    if newer:
+    full = None
+    if args.public:
+        try:
+            check_clean(commit, newer)
+            check_public(image, os.path.expanduser("~"))
+            full = full_image(*(_read(p) for p in full_parts(src)), image)
+            check_public(full, os.path.expanduser("~"))
+        except ValueError as e:
+            sys.exit(str(e))
+    elif newer:
         print(f"WARNING: {len(newer)} source file(s) changed after this image was built "
               f"(e.g. {newer[0]}). Rebuild with `pio run -e {env}` unless that is intended.")
-    out = os.path.join(ROOT, "release", "esp32")
+    out = os.path.join(ROOT, "release", "candidate" if args.public else "esp32")
     os.makedirs(out, exist_ok=True)
-    bin_path = os.path.join(out, bin_name(env))
-    with open(bin_path, "wb") as f:
-        f.write(image)
-    man_path = os.path.join(out, "manifest.json")
-    with open(man_path, "w") as f:
-        json.dump(build_manifest(image, version, commit, env), f, indent=2)
-        f.write("\n")
-    print(bin_path)
-    print(man_path)
-    print("WARNING: the .bin holds this droid's mesh password. Never commit or share it.")
+    files = {bin_name(env): image,
+             "manifest.json": (json.dumps(build_manifest(image, version, commit, env, full), indent=2) + "\n").encode()}
+    if full:
+        files["smokecell.bin"] = full
+    for name, data in files.items():
+        with open(os.path.join(out, name), "wb") as f:
+            f.write(data)
+        print(os.path.join(out, name))
+    if SETTINGS_BUILT_IN in image:
+        print("WARNING: the .bin holds this droid's mesh password. Never commit or share it.")
 
 
 if __name__ == "__main__":

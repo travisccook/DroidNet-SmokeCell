@@ -88,26 +88,61 @@ The cell expects 24 V that is already fused before it gets there. By calculation
 - **Never connect an LED to a driver that has power.**
 - Power the QT Py through BAT, not 5V. BAT has a diode, so USB can be plugged in while the cell has power.
 
-## Build and install
+## Install
 
-You need [PlatformIO](https://platformio.org).
+You need the QT Py, a USB cable and Chrome or Edge on a computer.
 
-1. Copy `include/mesh_config.example.h` to `include/mesh_config.h` and fill in your mesh's settings. The example says where they
-   are. Git ignores the file.
-2. Check on a WCB with `?WDP,LIST` that no board has number 18, or choose another in that file.
-3. Connect the QT Py by USB, and run `pio run -t upload`. This first time has to be by USB.
-4. `pio device monitor`, then type `state`.
+1. Download [release/smokecell.bin](release/smokecell.bin).
+2. Put the QT Py into upload mode: hold RESET, hold BOOT too, let go of RESET, then of BOOT. In this order an installed cell makes no
+   smoke.
+3. Open [Espressif's web flasher](https://espressif.github.io/esptool-js/), press Connect, choose the QT Py, set the flash address to
+   `0x0`, choose the file and press Program. Then press RESET.
+4. Open a serial terminal at 115200, for example [this one in the browser](https://googlechromelabs.github.io/serial-terminal/) or
+   the Arduino IDE's Serial Monitor. Type `state`.
 
-**The built firmware holds your mesh password. Never share a `.bin` made with your settings.** Releases here are source only.
+Smoke, fans and lights now work over USB. The QT Py's light is yellow until it hears a WCB.
+
+## Join your droid's mesh
+
+Send `?BACKUP` to any WCB. It lists its settings. Type four of them into the cell's serial terminal:
+
+| The WCB lists | Type into the cell |
+|---|---|
+| `?MAC,2,D3` and `?MAC,3,3B` | `mesh oct D3 3B` |
+| `?EPASS,...` | `mesh pw ...`, capital and small letters as they are |
+| `?WCBQ,8` | `mesh q 8` |
+| `?WCBCH,6`, if it is there and not 1 | `mesh ch 6` |
+
+Then type `mesh restart`. The light turns green when the cell hears a WCB, and `state` tells more.
+
+- Don't send `?WCBQ` by itself to a WCB: it is a setting, not a question, and can store 0 boards.
+- The cell is number 18. Check on a WCB with `?WDP,LIST` that no other board has that number, or choose another: `mesh id 17`.
+- `mesh` shows the settings, but never the password.
+- The settings stay through restarts and updates over the mesh. Flashing `smokecell.bin` again erases them.
+- The password is stored unencrypted. Type `mesh off` before you give the board away.
 
 ## Updates over the mesh
 
-1. Commit your change, then `pio run`.
-2. `python3 tools/release_esp32.py` puts the image and its description in `release/esp32/`, which git ignores.
-3. Send it with DroidNet Signal Booster's mesh updater.
+Send `release/smokecell-update.bin`, which [release/manifest.json](release/manifest.json) describes, with DroidNet Signal Booster's mesh
+updater. The settings stay.
 
 Everything goes off when an update starts, and commands do nothing until it ends. The new version is on trial: it stays only if
 it hears the mesh within 30 seconds, still runs after 2 minutes and is heard by a WCB. Otherwise the old version comes back.
+
+## Build it yourself
+
+You need [PlatformIO](https://platformio.org).
+
+```bash
+pio run -e smokecell-qtpys3-public -t upload      # by USB. Keeps the settings
+pio device monitor
+```
+
+`python3 tools/release_esp32.py --public` packs the two files above from a build of a commit.
+
+You can also build your settings in: copy `include/mesh_config.example.h` to `include/mesh_config.h`, fill it in, and use plain
+`pio run`. A cell that has nothing stored yet stores them. **Never share a `.bin` built that way: it holds your mesh password.**
+`python3 tools/release_esp32.py` packs it for the mesh updater, in `release/esp32/`, which git ignores.
 
 ## Tests
 

@@ -87,4 +87,20 @@ The reset button most likely shows as `power-on`.
 
 ## Only on USB
 
-`state` prints both answers, the mesh and the memory. `help` prints the commands. Neither shows the mesh settings.
+`state` prints both answers, the mesh and the memory. `help` prints the commands.
+
+The mesh settings. They are stored at once and used from the next start:
+
+| Line | What it does |
+|---|---|
+| `mesh` | shows the settings. The password shows only as set or not set |
+| `mesh oct D3 3B` | the two address bytes, from a WCB's `?MAC,2` and `?MAC,3` |
+| `mesh pw <password>` | the password, from `?EPASS`: 1 to 39 characters, no `^` `,` `;`. Everything after the one space counts |
+| `mesh q 8` | how many WCBs there are, from `?WCBQ`, 1 to 20 |
+| `mesh id 18` | the cell's number on the mesh, 1 to 19. 18 if none is given |
+| `mesh ch 1` | the mesh's channel, 1 to 11. 1 if none is given. When the mesh moves, the cell follows and remembers it |
+| `mesh off` | forgets the password: the cell stays off the mesh |
+| `mesh restart` | everything off, then a restart with the new settings. Not during an update |
+
+The cell joins once it has `oct`, `pw` and `q`. Without them it works over USB and with the button. These lines do nothing when they
+come from the mesh. A line that isn't understood is never repeated, because the password may be in it.

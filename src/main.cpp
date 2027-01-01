@@ -11,6 +11,7 @@
 #include "mesh/mesh_ota.h"
 #include "outputs.h"
 #include "report.h"
+#include "settings.h"
 #include "version.h"
 
 using smokecell::Start;
@@ -50,7 +51,12 @@ static void sendState(uint8_t to) {
 static void runLine(uint8_t from, const char* line) {
   smokecell::Command c;
   const char* why;
-  if (!smokecell::parse(line, c, why)) { Serial.printf("ignored '%s': %s\n", line, why); return; }
+  if (!smokecell::parse(line, c, why)) {
+    // Anything else may be a mistyped or pasted line with the mesh password in it: not repeated.
+    if (smokecell::isOurs(line)) Serial.printf("ignored '%s': %s\n", line, why);
+    else Serial.println("ignored: not a command. Try help");
+    return;
+  }
   if (c.verb == smokecell::Verb::Info) sendInfo(from);
   else if (c.verb == smokecell::Verb::State) sendState(from);
   else cell->run(c, millis());
@@ -63,14 +69,16 @@ static void help() {
                  "#SMP:LMR,100,3|10 pulse, 3 s a breath   #SMK:LMR,100|10 flicker   #SMZ:LMR,100|10 sparks\n"
                  "#SMU:LMR,100|3 surge   #SMD:LMR,100|6 dying lamp   #SMC:LMR,4,100|10 chase, 4 a second\n"
                  "Flicker, sparks, surge, dying lamp, random and more than 3 flashes a second can trigger seizures.\n"
-                 "Hold BOOT for smoke. Never with a dry tank.");
+                 "Hold BOOT for smoke. Never with a dry tank.\n"
+                 "Mesh settings: mesh shows them. mesh oct D3 3B   mesh pw <password>   mesh q 8   mesh id 18   mesh ch 1   mesh off   mesh restart");
 }
 
-static void readUsb() {
+static void readUsb(bool updating) {
   // No more bytes than were there at the start, so a sender that never stops can't hold the loop.
   for (int n = Serial.available(); n > 0; n--) {
     if (!usb.add((char)Serial.read())) continue;
-    if (strcmp(usb.line(), "help") == 0) help();
+    if (smokecell::isMesh(usb.line())) mesh::settingsLine(usb.line(), updating);
+    else if (strcmp(usb.line(), "help") == 0) help();
     else if (strcmp(usb.line(), "state") == 0) {
       sendState(FROM_USB);
       sendInfo(FROM_USB);
@@ -120,7 +128,7 @@ void loop() {
     if (!busy) mesh::queue.clear();                   // what came in meanwhile must not run now
     cell->lock(busy, millis());
   }
-  readUsb();
+  readUsb(busy);
   mesh::service(!busy && cell->idle());
   readMesh();
   const uint32_t now = millis();
