@@ -119,6 +119,8 @@ test/image_checks.sh                              # the built image, after pio r
 
 ## Thanks and license
 
+Douglas Bickert, AKA WarpCell, made the original cell design, the Warp Core Short Circuit Cell, that this smoke cell is based on.
+
 Greg Hulette made the WCB, [WCB_Client](https://github.com/greghulette/WCBClient) and NaviCore, whose update code this uses.
 
 GPL-3.0, see [LICENSE](LICENSE). Some files are MIT and say so; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
