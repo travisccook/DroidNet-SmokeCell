@@ -98,7 +98,7 @@ You need the QT Py, a USB cable and Chrome or Edge on a computer.
 3. Open [Espressif's web flasher](https://espressif.github.io/esptool-js/), press Connect, choose the QT Py, set the flash address to
    `0x0`, choose the file and press Program. Then press RESET.
 4. Open a serial terminal at 115200, for example [this one in the browser](https://googlechromelabs.github.io/serial-terminal/) or
-   the Arduino IDE's Serial Monitor. Type `state`.
+   the Arduino IDE's Serial Monitor, set to send a new line after each line. Type `state`.
 
 Smoke, fans and lights now work over USB. The QT Py's light is yellow until it hears a WCB.
 
@@ -111,7 +111,7 @@ Send `?BACKUP` to any WCB. It lists its settings. Type four of them into the cel
 | `?MAC,2,D3` and `?MAC,3,3B` | `mesh oct D3 3B` |
 | `?EPASS,...` | `mesh pw ...`, capital and small letters as they are |
 | `?WCBQ,8` | `mesh q 8` |
-| `?WCBCH,6`, if it is there and not 1 | `mesh ch 6` |
+| `?WCBCH,6`, if it is there | `mesh ch 6` |
 
 Then type `mesh restart`. The light turns green when the cell hears a WCB, and `state` tells more.
 
@@ -119,7 +119,8 @@ Then type `mesh restart`. The light turns green when the cell hears a WCB, and `
 - The cell is number 18. Check on a WCB with `?WDP,LIST` that no other board has that number, or choose another: `mesh id 17`.
 - `mesh` shows the settings, but never the password.
 - The settings stay through restarts and updates over the mesh. Flashing `smokecell.bin` again erases them.
-- The password is stored unencrypted. Type `mesh off` before you give the board away.
+- The password is stored unencrypted. Before you give the board away, flash `smokecell.bin` again: that erases it. `mesh off` only
+  keeps the cell off the mesh.
 
 ## Updates over the mesh
 

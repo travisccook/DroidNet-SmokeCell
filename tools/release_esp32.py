@@ -11,7 +11,7 @@ A build with include/mesh_config.h has that droid's mesh password inside. releas
 share it.
 
 --public packs `pio run -e smokecell-qtpys3-public` in place of that: the files for everybody, without any settings, into
-release/candidate/. They move to release/ once a board has run them.
+release/candidate/. Once a board has run exactly these, --publish copies them to release/ and says so in the manifest.
     smokecell.bin           the whole flash up to the end of the program, for address 0x0. Erases stored settings
     smokecell-update.bin    the program alone, for an update over the mesh. Keeps them
 Copyright (c) 2026 Travis Cook. SPDX-License-Identifier: MIT
@@ -61,7 +61,7 @@ def check_marker_in_image(image):
 
 def check_version_in_image(image, version):
     """The image must carry the version the manifest will claim (it announces it on the mesh)."""
-    if version.encode() not in image:
+    if version.encode() not in image or (version + "-dirty").encode() in image:
         raise ValueError(f"the image does not contain version {version}: it is a stale build. "
                          "Rebuild it, then run this again.")
 
@@ -139,7 +139,8 @@ def build_manifest(bin_bytes, version, commit, env=DEFAULT_ENV, full=None):
         "image_marker": IMAGE_MARKER,
         "tested_on_hardware": False,
         "ota_requires": "a WCB switched on and in range (the new image must hear the mesh within "
-                        "30 s of booting and be heard by it after 2 minutes, or it rolls back)",
+                        "30 s of booting and be heard by it after 2 minutes, or it rolls back)"
+                        + (", and mesh settings stored on the board (`state` over USB says so)" if env == PUBLIC_ENV else ""),
         "ota": {
             "method": "wcb-relay",
             "packet_types": {"begin": 20, "data": 21, "ack": 22, "end": 23, "abort": 24},
@@ -179,12 +180,37 @@ def full_parts(app_path):
             os.path.join(core, "packages", "framework-arduinoespressif32", "tools", "partitions", "boot_app0.bin"))
 
 
+def publish(candidate, release):
+    with open(os.path.join(candidate, "manifest.json")) as f:
+        manifest = json.load(f)
+    files = {}
+    for entry in manifest["files"].values():
+        data = files[entry["file"]] = _read(os.path.join(candidate, entry["file"]))
+        if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise ValueError(f"{entry['file']} is not the file the manifest describes")
+        check_public(data, os.path.expanduser("~"))
+    manifest["tested_on_hardware"] = True
+    files["manifest.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
+    os.makedirs(release, exist_ok=True)
+    for name, data in files.items():
+        with open(os.path.join(release, name), "wb") as f:
+            f.write(data)
+        print(os.path.join(release, name))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--env", default=DEFAULT_ENV, choices=OTA_ENVS,
                     help="PlatformIO env whose image to package (default %(default)s)")
     ap.add_argument("--public", action="store_true", help="the files for everybody, without mesh settings")
+    ap.add_argument("--publish", action="store_true", help="a board has run the files in release/candidate/: copy them to release/")
     args = ap.parse_args()
+    if args.publish:
+        try:
+            publish(os.path.join(ROOT, "release", "candidate"), os.path.join(ROOT, "release"))
+        except (OSError, ValueError) as e:
+            sys.exit(str(e))
+        return
     env = PUBLIC_ENV if args.public else args.env
     src = build_bin_path(env)
     if not os.path.isfile(src):

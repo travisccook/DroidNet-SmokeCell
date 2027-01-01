@@ -114,6 +114,13 @@ static void otaSend(const smokeota::CtrlPkt& ack) {
   wcb->sendRawPacket(ack.targetWCB, (const uint8_t*)&ack, sizeof ack);
 }
 
+// A restart during the trial counts as a failure: the bootloader would start the old version.
+static const char* whyNoRestart() {
+  if (gOtaSession && gOtaSession->active()) return "an update is under way";
+  if (gOtaGate.armed()) return "the new version is on trial. Try again in 3 minutes";
+  return nullptr;
+}
+
 // Call first in EVERY loop() pass. True while a transfer is live, and for at least one pass whenever the pins were cut:
 // then the cell must be locked, before it is asked for its pins again.
 static bool otaService() {

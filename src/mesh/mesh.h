@@ -23,6 +23,8 @@ static_assert(!meshStrEq(MESH_PASSWORD, "change-me"), "include/mesh_config.h sti
 static_assert(MESH_DEVICE_ID >= 1 && MESH_DEVICE_ID <= 19, "MESH_DEVICE_ID is 1 to 19");
 static_assert(MESH_WCB_QUANTITY >= 1 && MESH_WCB_QUANTITY <= 20, "MESH_WCB_QUANTITY is 1 to 20");
 static_assert(sizeof(MESH_PASSWORD) >= 2 && sizeof(MESH_PASSWORD) <= 40, "MESH_PASSWORD has 1 to 39 characters");
+constexpr bool meshSigns(const char* p) { return !*p || (*p >= 0x20 && *p <= 0x7E && *p != '^' && *p != ',' && *p != ';' && meshSigns(p + 1)); }
+static_assert(meshSigns(MESH_PASSWORD), "MESH_PASSWORD has a sign that no WCB's password can have");
 #endif
 
 #include <Arduino.h>
@@ -87,7 +89,7 @@ static void loadSettings() {
   strncpy(own.password, MESH_PASSWORD, sizeof own.password - 1);
   builtIn = &own;
 #endif
-  uint8_t data[128];                                  // room for what later versions may add
+  uint8_t data[512];                                  // far more than now: a later version may have stored more
   settingsFrom = smokecell::choose(data, settings_store::read(data, sizeof data), builtIn, running);
   if (settingsFrom == smokecell::From::BuiltIn) notStored = !settings_store::write(running);
   typed = running;
@@ -177,13 +179,14 @@ static void printSettings() {
 }
 
 // A "mesh" line from USB, never from the mesh. The line may hold the password: it is never repeated.
-static void settingsLine(const char* line, bool updating) {
+// noRestart: why there can't be a restart now, or nullptr.
+static void settingsLine(const char* line, const char* noRestart) {
   smokecell::MeshLine m;
   const char* why;
   if (!smokecell::parseMesh(line, m, why)) { Serial.printf("ignored. %s\n", why); return; }
   if (m.verb == smokecell::MeshVerb::Show) { printSettings(); return; }
   if (m.verb == smokecell::MeshVerb::Restart) {
-    if (updating) { Serial.println("not now: an update is under way"); return; }
+    if (noRestart) { Serial.printf("not now: %s\n", noRestart); return; }
     outputs::allOffNow();
     Serial.println("restarting");
     Serial.flush();

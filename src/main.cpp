@@ -73,11 +73,11 @@ static void help() {
                  "Mesh settings: mesh shows them. mesh oct D3 3B   mesh pw <password>   mesh q 8   mesh id 18   mesh ch 1   mesh off   mesh restart");
 }
 
-static void readUsb(bool updating) {
+static void readUsb() {
   // No more bytes than were there at the start, so a sender that never stops can't hold the loop.
   for (int n = Serial.available(); n > 0; n--) {
     if (!usb.add((char)Serial.read())) continue;
-    if (smokecell::isMesh(usb.line())) mesh::settingsLine(usb.line(), updating);
+    if (smokecell::isMesh(usb.line())) mesh::settingsLine(usb.line(), mesh::whyNoRestart());
     else if (strcmp(usb.line(), "help") == 0) help();
     else if (strcmp(usb.line(), "state") == 0) {
       sendState(FROM_USB);
@@ -128,7 +128,7 @@ void loop() {
     if (!busy) mesh::queue.clear();                   // what came in meanwhile must not run now
     cell->lock(busy, millis());
   }
-  readUsb(busy);
+  readUsb();
   mesh::service(!busy && cell->idle());
   readMesh();
   const uint32_t now = millis();

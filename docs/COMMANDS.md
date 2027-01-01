@@ -99,8 +99,11 @@ The mesh settings. They are stored at once and used from the next start:
 | `mesh q 8` | how many WCBs there are, from `?WCBQ`, 1 to 20 |
 | `mesh id 18` | the cell's number on the mesh, 1 to 19. 18 if none is given |
 | `mesh ch 1` | the mesh's channel, 1 to 11. 1 if none is given. When the mesh moves, the cell follows and remembers it |
-| `mesh off` | forgets the password: the cell stays off the mesh |
-| `mesh restart` | everything off, then a restart with the new settings. Not during an update |
+| `mesh off` | the cell stays off the mesh until it gets a password again. Traces of the old one stay in the chip until `smokecell.bin` is flashed again |
+| `mesh restart` | everything off, then a restart with the new settings. Not during an update, nor in the 2 minutes a new version is on trial |
+
+An update restarts the cell too, and so uses what was typed before it. Make sure it is right: a cell with a wrong password is off the
+mesh until you correct it over USB.
 
 The cell joins once it has `oct`, `pw` and `q`. Without them it works over USB and with the button. These lines do nothing when they
 come from the mesh. A line that isn't understood is never repeated, because the password may be in it.

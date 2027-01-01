@@ -1,8 +1,10 @@
 """Tests for tools/release_esp32.py (python3 -B -m unittest discover -s tools). After the same file in DroidNet-SmokeCell."""
 import hashlib
+import json
 import os
 import re
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -151,6 +153,29 @@ class PublicReleaseTest(unittest.TestCase):
             release_esp32.check_clean("abc1234-dirty", [])
         with self.assertRaises(ValueError):
             release_esp32.check_clean("abc1234", ["src/main.cpp"])
+
+    def test_an_image_built_from_changed_files_is_not_the_clean_version(self):
+        release_esp32.check_version_in_image(b"x1.0.0-abc1234\0", "1.0.0-abc1234")
+        release_esp32.check_version_in_image(b"x1.0.0-abc1234-dirty\0", "1.0.0-abc1234-dirty")
+        with self.assertRaises(ValueError):
+            release_esp32.check_version_in_image(b"x1.0.0-abc1234-dirty\0", "1.0.0-abc1234")
+
+    def test_publish_takes_only_the_files_that_were_tested(self):
+        with tempfile.TemporaryDirectory() as d:
+            candidate, release = os.path.join(d, "candidate"), os.path.join(d, "release")
+            os.makedirs(candidate)
+            m = release_esp32.build_manifest(NONE, "1.0.0-abc1234", "abc1234", release_esp32.PUBLIC_ENV, NONE + b"full")
+            for name, data in (("smokecell-update.bin", NONE), ("smokecell.bin", NONE + b"full"), ("manifest.json", json.dumps(m).encode())):
+                with open(os.path.join(candidate, name), "wb") as f:
+                    f.write(data)
+            release_esp32.publish(candidate, release)
+            self.assertEqual(sorted(os.listdir(release)), ["manifest.json", "smokecell-update.bin", "smokecell.bin"])
+            with open(os.path.join(release, "manifest.json")) as f:
+                self.assertEqual(json.load(f), {**m, "tested_on_hardware": True})
+            with open(os.path.join(candidate, "smokecell.bin"), "ab") as f:
+                f.write(b"!")
+            with self.assertRaises(ValueError):
+                release_esp32.publish(candidate, release)
 
     def test_the_firmware_has_these_words(self):
         with open(os.path.join(release_esp32.ROOT, "src", "mesh", "mesh.h")) as f:

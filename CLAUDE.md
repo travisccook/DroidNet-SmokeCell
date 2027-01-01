@@ -55,7 +55,7 @@ python3 tools/check_private.py                                       # also the 
 
 `include/mesh_config.h` holds the mesh password. Never open, print or copy it; the user puts it in place. Plain `pio run` builds it in,
 so that image holds the password too, and `release/esp32/` is ignored. Only `tools/release_esp32.py --public` makes files for
-everybody. They wait in `release/candidate/` (ignored) and move to `release/` once a board has run them.
+everybody. They wait in `release/candidate/` (ignored) and move to `release/` with `--publish` once a board has run exactly them. Push a README that links to them only together with them.
 
 ## With the user
 
