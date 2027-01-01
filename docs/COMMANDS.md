@@ -7,27 +7,42 @@ difference. Times are whole seconds.
 |---|---|
 | `#SMS` `#SMS5` | smoke for 3 s, or for 5 s. `#SMS0` stops it |
 | `#SMF` `#SMF40` | fans for 5 s, or for 40 s. `#SMF0` stops them |
-| `#SML` `#SML:LR\|10` | lights on: all three for 3 s, or left and right for 10 s |
-| `#SMT` `#SMT:LMR,8\|10` | strobe: all three, 3 flashes a second, for 1 s; or 8 a second for 10 s |
-| `#SMT:M,R\|10` | the middle light flashes at random for 10 s |
 | `#SMX` | everything off now |
 | `#SMI` | answers with version, board and update slot |
 | `#SMQ` | answers with what is on, the seconds left, and why the board last started |
 
-The full forms are `#SML[:lights][|seconds]` and `#SMT[:lights[,speed]][|seconds]`.
+### Lights
 
-- **Lights:** `L`, `M`, `R`, each at most once, in any order. `#SMT:R` is the right light at the usual speed.
-- **Speed:** 1 to 20 flashes a second, or `R` for random.
+Every light line has the same form: `#SM<letter>[:lights[,values]][|seconds]`. By itself, like `#SMG`, it takes all three lights
+and the values in brackets. Values can be left out from the right.
 
-**Flashing above 3 a second, and random, can trigger seizures in sensitive people.** These lights are very bright.
+| Line | Effect | Values, in this order | Seconds |
+|---|---|---|---|
+| `#SML:LR,40\|10` | steady light | brightness (100) | (3) |
+| `#SMT:LMR,8,40\|10` | strobe | flashes a second, 1 to 20, or `R` for random (3); brightness (100) | (1) |
+| `#SMG:LMR,100,2,3\|10` | glow: fades up, holds, fades out | brightness (100); seconds up (1); seconds down (1) | (5) |
+| `#SMP:M,60,3\|12` | pulse: slow breathing, down to a tenth of the brightness | brightness (100); seconds a breath, 1 to 20 (3) | (6) |
+| `#SMK:LMR,80\|10` | flicker: a failing lamp, mostly lit, with uneven dips and short blackouts | brightness (100) | (5) |
+| `#SMZ:LMR,100\|5` | sparks: dark, then sudden bursts that die away | brightness (100) | (3) |
+| `#SMC:LMR,4,100\|5` | chase: one light at a time, left, middle, right | lights a second, 1 to 20 (4); brightness (100) | (3) |
+
+- **Lights:** `L`, `M`, `R`, each at most once, in any order. `#SMT:R` is the right light at the usual speed. A chase needs two or
+  three.
+- **Brightness:** 1 to 100, in steps that look even. 50 looks about half as bright as 100 and takes about a quarter of the power.
+- **Glow:** the fades are part of the time. If they don't fit, both get shorter. 0 is no fade: `#SMG:M,100,0,5|5` starts bright and
+  dies away.
+
+**These can trigger seizures in sensitive people:** flicker, sparks, random strobe and a strobe above 3 a second. In a chase each
+light flashes at the speed divided by the number of lights. These lights are very bright.
 
 ## How they work together
 
 - Smoke, fans and lights each have their own timer on the cell. A lost "stop" or a lost mesh can't keep them on past their time.
 - A command sent again starts its timer from new. It doesn't add time.
 - Each light follows the newest command that names it. The others carry on. Seconds 0 turns the named lights off.
+- Effects can be mixed, one per light: `#SMG:M,40|10` and then `#SMZ:LR|10` is a glowing middle with sparks on both sides.
 - Lights in one strobe command flash together, lit a third of the time. To flash them separately, send one command per light.
-  With `R` every light flashes by itself: lit 30 to 120 ms, dark 40 to 400 ms.
+  With `R` every light flashes by itself: lit 30 to 120 ms, dark 40 to 400 ms. In flicker and sparks every light goes by itself too.
 - Light starts 50 ms after its command when the lights had no power yet. That is the pause for their relay.
 - There is no maximum time and no rest time. `#SMS500` is 500 seconds of smoke.
 - A line that isn't understood does nothing. On USB it prints why.

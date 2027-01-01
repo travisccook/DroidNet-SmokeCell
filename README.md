@@ -6,7 +6,7 @@ look as if the motivator blew. An Adafruit QT Py ESP32-S3 in the cell joins Greg
 like any other board. The cell runs no show of its own: commands stored on a WCB do that.
 
 **State: first runs on the cell on 2026-12-30,** over the mesh, later that day with all three lights. Heat, BOOT and updates over the
-mesh are not tested yet: [docs/DROID_TESTS.md](docs/DROID_TESTS.md).
+mesh are not tested yet, nor are brightness and the effects glow, pulse, flicker, sparks and chase: [docs/DROID_TESTS.md](docs/DROID_TESTS.md).
 
 ## Commands
 
@@ -14,8 +14,9 @@ mesh are not tested yet: [docs/DROID_TESTS.md](docs/DROID_TESTS.md).
 |---|---|
 | `#SMS5` | smoke for 5 s |
 | `#SMF40` | fans for 40 s |
-| `#SML:LR\|10` | left and right light on for 10 s |
+| `#SML:LR\|10` | left and right light on for 10 s. `#SML:LR,40\|10`: at brightness 40 |
 | `#SMT:LMR,8\|10` | strobe, 8 flashes a second, for 10 s. `R` in place of `8`: random |
+| `#SMG` `#SMP` `#SMK` `#SMZ` `#SMC` | light effects: glow, pulse, flicker, sparks, chase |
 | `#SMX` | everything off now |
 | `#SMI` `#SMQ` | version; what is on and why the board last started |
 
@@ -33,7 +34,7 @@ green that it is ready.
 
 ## Read this first
 
-- **Flashing above 3 a second, and random flashing, can trigger seizures** in people sensitive to it. Warn the people around the
+- **Flashing above 3 a second, and random flashing, flicker and sparks, can trigger seizures** in people sensitive to it. Warn the people around the
   droid. The default is 3 a second.
 - **Don't look into a lit light.** Each one runs at 1 A.
 - **Never make smoke with a dry tank.**

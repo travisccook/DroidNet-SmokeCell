@@ -9,7 +9,7 @@ lights, on Greg Hulette's WCB mesh as `SmokeCell`, number 18. The design, with t
 
 ## Layout
 
-    lib/SmokeCell/    the logic: plain C++17, no Arduino, no heap, no floats. command, cell (timers, lights, BOOT), report
+    lib/SmokeCell/    the logic: plain C++17, no Arduino, no heap, no floats. command, light (the effects), cell (timers, relay, BOOT), report
     src/              pins, USB, main loop; mesh/ the WCB mesh and its updates; ota/ the update rules, plain C++
     include/          mesh_config.example.h. The real mesh_config.h is ignored by git
     test/             tests that need no board; image_checks.sh for the built image
@@ -29,8 +29,9 @@ python3 tools/check_private.py                                       # also the 
 ## Rules that must hold
 
 - **Off at start.** `outputs::begin()` is the first thing in `setup()`. Nothing about smoke, fans or lights survives a restart.
-- **The dim pins are LOW whenever the lights' relay moves**, with 50 ms after it closes and 5 ms before it opens. An open dim pin
-  is full light: never make one an input. Whoever switches the pins past the cell (`outputs::allOffNow()`) must also stop the
+- **The dim pins are LOW whenever the lights' relay moves**, with 50 ms after it closes and 8 ms before it opens (a pulse
+  takes up to 2 ms to end). An open dim pin is full light: never make one an input, and never attach or detach its pulses
+  (`ledcAttach`, `ledcDetach`) after `outputs::begin()`. Whoever switches the pins past the cell (`outputs::allOffNow()`) must also stop the
   cell, or its next pass switches them on again.
 - **Every restart goes through `outputs`' shutdown handler**, which switches all off: the chip keeps its pins through a restart,
   and a USB upload starts with one.

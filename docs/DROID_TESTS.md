@@ -22,6 +22,13 @@ With this firmware BOOT makes smoke: don't press it with a dry tank, and see the
 | 8a | One update over the mesh, started while fans and lights are on | they go off as it starts; the new version stays; `start=restart`, not `hung` | |
 | 8b | One update with `smokecell-qtpys3-rollbacktest` | after about 30 s the old version is back | |
 
+| 9a | After flashing the light effects: `#SML`, then the RESET button (not BOOT) while it is lit | no flash at the start, none at the restart | |
+| 9b | `#SML:L,100\|2`, then 50, 25, 10, 5, 2, 1. The same with M and R | each looks dimmer and even. **Write down the lowest that looks good** | |
+| 9c | `#SMG\|6`, `#SMP\|9`, `#SMC\|5` | fades are smooth, no step or flash at the ends; the chase goes left, middle, right | |
+| 9d | `#SMK\|6`, `#SMZ\|6` | looks like a failing lamp; looks like sparks | |
+| 9e | `#SML:LMR,30\|5`, filmed with a phone | bands or none: write it down | |
+| 9f | `#SMG:M,40\|8`, then at once `#SMZ:LR\|6` | the middle glows while the others spark | |
+
 The bench program allowed 30 s steady, or flashing a third of the time for
 5 minutes. This firmware has no limit, so 7a and 7b don't go past those until the temperatures are known.
 

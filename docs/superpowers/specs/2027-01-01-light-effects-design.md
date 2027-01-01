@@ -1,6 +1,6 @@
 # Light effects: design
 
-**Status: approved by the user 2027-01-01.** Nothing is built yet.
+**Status: approved by the user 2027-01-01.** Built and tested on the Mac, not yet on the droid.
 
 ## Why
 
